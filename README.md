@@ -299,7 +299,92 @@ JSON 中计时的单位为纳秒。`summary` 给出 10 轮批次总耗时及每�
 
 耗时描述本机这六条样本在上述计时边界内的观察。逐条结果、原始计时和文件哈希见本地 `.runtime/acceptance/p7-comparison.json`。
 
-`go test -count=1 ./...` 和 `go vet ./...` 均通过。P3 的 4 份历史回放与 P4 的 3 份历史报告均与原输出逐字节一致。P5 六条 CLI 重判、P6 提交、执行、状态查询及只读 Web 检查通过。集成与 Docker 验收安排在后续 P7 切片。
+`go test -count=1 ./...` 和 `go vet ./...` 均通过。P3 的 4 份历史回放与 P4 的 3 份历史报告均与原输出逐字节一致。P5 六条 CLI 重判、P6 提交、执行、状态查询及只读 Web 检查通过。
+
+### 从干净检出运行主机集成验收
+
+在项目根目录使用 PowerShell 7、Go 和 Python 3.7 或更新版本。脚本在新目录生成两套内置回环演示样本，各有正常 HTTP、开放 TCP 和第二路 HTTP 采集故障。运行目录中的 P5 库和归档由此生成，适合从干净检出复跑。
+
+```powershell
+$p7Host = Join-Path $PWD ('.runtime/acceptance/p7-host-' + [guid]::NewGuid().ToString('N'))
+$p7Bin = Join-Path $p7Host 'bin'
+New-Item -ItemType Directory -Force $p7Bin | Out-Null
+go build -o $p7Bin ./cmd/verax-threat-run ./cmd/verax-p7-compare ./cmd/verax-threat-review-web
+if ($LASTEXITCODE -ne 0) { throw 'P7 构建失败' }
+$p7Runner = Join-Path $p7Bin 'verax-threat-run.exe'
+$p7Compare = Join-Path $p7Bin 'verax-p7-compare.exe'
+$p7WebExe = Join-Path $p7Bin 'verax-threat-review-web.exe'
+
+py -3 scripts/verify_p7_integration.py prepare --workdir $p7Host --runner $p7Runner
+if ($LASTEXITCODE -ne 0) { throw 'P7 样本准备失败' }
+py -3 scripts/verify_p7_integration.py verify --workdir $p7Host --runner $p7Runner --compare $p7Compare
+if ($LASTEXITCODE -ne 0) { throw 'P7 CLI 对照失败' }
+
+$p7Queue = Join-Path $p7Host 'review/queue.sqlite'
+$p7Reviews = Join-Path $p7Host 'review/reviews.json'
+py -3 scripts/verify_p7_web.py --reviews $p7Reviews --review-db $p7Queue --web $p7WebExe > (Join-Path $p7Host 'review/web.json')
+if ($LASTEXITCODE -ne 0) { throw 'P7 HTTP 对照失败' }
+```
+
+`prepare` 保存六条样本、P7 输入清单和初始 SHA-256。`verify` 核对 P5 的 `list/report/replay`，P6 的 `submit/run-next/status` 和 P7 的 60 次双组对照。Web 验收脚本启动本机只读服务，通过 HTTP 浏览历史与详情，将状态、裁决、理由和证据 ID、文件名、SHA-256、JSON Pointer 同 CLI 记录核对，并验证队列文件哈希。证据不足样本在复核中须显示 `completed / INSUFFICIENT_EVIDENCE`。
+
+结果位于本次目录的 `review/summary.json`、`review/comparison.json` 和 `review/web.json`。P5 输入哈希分别保存在 `p5/sha256.json` 和 `review/sha256-after.json`。手动浏览时执行 `& $p7WebExe -review-db $p7Queue`，打开 [复核历史](http://127.0.0.1:8766/)，用 Ctrl+C 停止。清理时删除本次的 `$p7Host` 目录。
+
+2026-11-26 在干净检出的 Windows amd64 工作区实跑，使用 Go 1.26.1 和 Python 3.7.0。六条 P5 记录及 P6 复核核对通过，P7 为 60/60 一致，两份源库和 20 个归档文件的 SHA-256 一致。历史页有六行，历史与六个详情均返回 HTTP 200，页面的 10 条证据引用和 CLI 一致，前后 P6 队列哈希一致。`go test -count=1 ./...` 和 `go vet ./...` 均通过。
+
+### Docker 验收
+
+确认 Docker Engine 正在运行。在项目根目录重新构建镜像。示例使用 Docker Desktop 的 Linux 容器，三个 Go 命令由 `golang:1.26.1-bookworm` 构建阶段编译。运行镜像基于 `python:3.13-slim-bookworm`，工作目录为 `/work`，演示配置位于 `/app/configs`。构建默认使用 `https://proxy.golang.org,direct`。如果该代理在构建网络中不可达，可向构建命令添加 `--build-arg 'GOPROXY=<可达的 Go 模块代理>'`，Go 继续按 `go.sum` 校验依赖。
+
+```powershell
+docker version
+docker build --no-cache -t veraxcore:p7 .
+if ($LASTEXITCODE -ne 0) { throw 'P7 镜像构建失败' }
+
+$p7Docker = Join-Path $PWD ('.runtime/acceptance/p7-docker-' + [guid]::NewGuid().ToString('N'))
+$p7P5 = Join-Path $p7Docker 'p5'
+$p7Review = Join-Path $p7Docker 'review'
+New-Item -ItemType Directory -Force $p7P5, $p7Review | Out-Null
+
+docker run --rm --network none --mount "type=bind,source=$p7P5,target=/work/p5" veraxcore:p7 `
+  python /app/scripts/verify_p7_integration.py prepare --workdir /work --configs /app/configs
+if ($LASTEXITCODE -ne 0) { throw '容器内样本准备失败' }
+
+docker run --rm --network none `
+  --mount "type=bind,source=$p7P5,target=/work/p5,readonly" `
+  --mount "type=bind,source=$p7Review,target=/work/review" veraxcore:p7 `
+  python /app/scripts/verify_p7_integration.py verify --workdir /work
+if ($LASTEXITCODE -ne 0) { throw '容器内 CLI 对照失败' }
+```
+
+样本准备仅写入 `p5/`，采集在容器内的回环地址执行。CLI 验收以只读方式挂载 `p5/`，将 P6 队列和验收报告写入独立可写的 `review/`。这两个一次性容器使用 `--network none`。容器默认以 UID/GID `65532:65532` 运行。若 Linux 主机上的绑定目录仅当前用户可写，在 `docker run` 中加上 `--user "$(id -u):$(id -g)"`。
+
+```powershell
+$p7WebContainer = 'veraxcore-p7-web-' + [guid]::NewGuid().ToString('N')
+docker run --rm -d --name $p7WebContainer -p 127.0.0.1:8766:8766 `
+  --mount "type=bind,source=$p7Review,target=/work/review,readonly" veraxcore:p7 `
+  verax-threat-review-web -container-listen -listen 0.0.0.0:8766 -review-db /work/review/queue.sqlite
+if ($LASTEXITCODE -ne 0) { throw '容器内 Web 启动失败' }
+
+docker inspect --format '{{range .Mounts}}{{println .Destination .RW}}{{end}}' $p7WebContainer
+py -3 scripts/verify_p7_web.py --reviews (Join-Path $p7Review 'reviews.json') `
+  --review-db (Join-Path $p7Review 'queue.sqlite') --url http://127.0.0.1:8766 > (Join-Path $p7Review 'web.json')
+if ($LASTEXITCODE -ne 0) { throw '容器 HTTP 对照失败' }
+```
+
+Web 仅挂载只读的 `review/`，`docker inspect` 应显示 `/work/review false`。容器内显式监听 `0.0.0.0:8766`，主机端口只发布到 `127.0.0.1`。打开 [容器复核历史](http://127.0.0.1:8766/)，点击任一复核 ID 查看对应详情。预期有六条已完成复核，涵盖三种裁决。`comparison.json` 应记录 60/60 一致和 P5 输入哈希一致，`web.json` 应记录 HTTP 与 CLI 一致及查询前后队列哈希一致。
+
+结束浏览后运行以下命令停止并自动移除 Web 容器。需保留的验收报告可从 `$p7Docker` 取出，其余本次运行文件可随该目录删除。
+
+```powershell
+docker stop $p7WebContainer
+```
+
+2026-11-26 从干净检出完成构建和容器验收。环境使用 Docker Desktop 4.90.0，客户端与 Linux Engine 均为 29.7.2，容器为 Linux amd64、Go 1.26.1 和 Python 3.13.18。官方 Go 代理的一个模块归档下载停滞，实跑从已有公共依赖缓存提供临时只读模块代理，缺少的模块元数据由官方代理提供。Go 依照 `go.sum` 验证依赖。
+
+容器内六条 P5 记录和 P6 复核全部核对通过，P7 对照 60/60 一致。经容器验收和宿主 HTTP 核对，两份 P5 库和 20 个归档文件的 SHA-256 一致。实际 Web 端口仅发布到 `127.0.0.1:28693`，队列绑定挂载为只读。历史与六个详情返回 HTTP 200，共核对 10 条证据引用。POST 返回 HTTP 405，查询前后队列哈希一致。
+
+将 Windows 宿主生成的 P5 输入直接只读挂载到 Linux 容器并新建队列，P7 对照同样达到 60/60，22 个输入文件的哈希一致。本机可用 `docker tag veraxcore:p7-verified veraxcore:p7` 复用此次验收镜像执行上面的容器命令。
 
 ## 模块边界
 

@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!.dockerignore
+!go.mod
+!go.sum
+!cmd/verax-threat-run/*.go
+!cmd/verax-p7-compare/*.go
+!cmd/verax-threat-review-web/*.go
+!internal/**/*.go
+!internal/threatreviewweb/styles.css
+!internal/threatreviewweb/templates.gohtml
+!configs/p5-demo-threat-model.json
+!configs/p5-rules.json
+!scripts/verify_p7_integration.py
+!scripts/verify_p7_web.py
+**/*_test.go
