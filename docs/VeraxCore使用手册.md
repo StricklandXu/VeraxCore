@@ -6,10 +6,9 @@
 
 ## 1. 运行前准备
 
-打开 PowerShell，进入项目根目录。以下命令按你当前机器的目录编写。
+打开 PowerShell，进入项目根目录，执行以下命令。
 
 ```powershell
-Set-Location -LiteralPath 'C:\Users\86180\Documents\ChatGPT\VeraxCore'
 Get-Command go, nmap, nuclei, py | Select-Object Name, Source
 go version
 py -3 --version
@@ -69,8 +68,9 @@ go build -o .\bin\veraxcore.exe ./cmd/veraxcore
 
 ### 第二步：在窗口 B 核查一次
 
+在窗口 B 进入项目根目录后执行。
+
 ```powershell
-Set-Location -LiteralPath 'C:\Users\86180\Documents\ChatGPT\VeraxCore'
 $targetUrl = 'http://127.0.0.1:8080'
 curl.exe --noproxy '*' -sS "$targetUrl/"
 curl.exe --noproxy '*' -sS -i "$targetUrl/debug"

@@ -55,7 +55,7 @@ $env:GOCACHE = Join-Path (Get-Location) '.cache/go-build'
 工具路径可显式指定：
 
 ```powershell
-.\bin\veraxcore.exe -target http://127.0.0.1:8080 -nmap 'C:\Program Files (x86)\Nmap\nmap.exe' -nuclei 'C:\Users\86180\go\bin\nuclei.exe'
+.\bin\veraxcore.exe -target http://127.0.0.1:8080 -nmap 'C:\Program Files (x86)\Nmap\nmap.exe' -nuclei "$env:USERPROFILE\go\bin\nuclei.exe"
 ```
 
 其他参数可通过 `-h` 查看。`-json` 输出完整结构化报告；`-tool-timeout 45s` 设置每个工具的最大运行时间；`-db` 设置 SQLite 路径。
@@ -206,6 +206,101 @@ go vet ./...
 
 在 Web 查询前后用 `Get-FileHash -Algorithm SHA256` 核对该 P6 库、P5 源库和归档文件的哈希。对照 CLI 时，Web 只展示引用中的文件名，CLI 中的完整路径仍可用于在本机找到原件。
 
+## P7 顺序离线重判与队列复核
+
+在项目根目录的 PowerShell 7 中运行。同一进程按同一份清单执行两组，A 组逐条读取 P5 记录并调用 `Recompute`，B 组提交同一批任务到独立的临时 P6 库，再由一个 worker 按队列顺序调用同一个 `Recompute`。P5 库和归档均以只读方式打开。
+
+```powershell
+New-Item -ItemType Directory -Force .runtime/acceptance | Out-Null
+go run ./cmd/verax-p7-compare -manifest testdata/p7/acceptance.json -repeat 10 > .runtime/acceptance/p7-comparison.json
+$LASTEXITCODE
+```
+
+### 取得 P5 输入
+
+固定清单使用两套本地验收归档，每套含正常 HTTP、开放 TCP 和第二路 HTTP 采集故障三个任务。精确复跑需要从 P5 验收工作区或该工作区的离线备份取回以下库及完整任务目录，按项目根目录下的原相对路径放置。SQLite 中记录了原件路径，文件字节需保留，包含原来的换行符。[P5 验收记录](docs/verification/p5/README.md)
+
+| P5 源库 | 源库 SHA-256 | 对应归档目录 |
+| --- | --- | --- |
+| `.runtime/acceptance/p5/p5.sqlite` | `678a4aaa3a7e1c3bed7ca91fcb428c177abf1e580fa890a6cb41443d27264ffc` | `docs/verification/p5/evidence/<任务 ID>/` |
+| `.runtime/acceptance/p5-replay-verification/run-0iubfvlc/new.sqlite` | `fcb3eb2f2b6eaeee9d426acc0f73ec2cc093a02620bc465d92e3904f11b54cd7` | `.runtime/acceptance/p5-replay-verification/run-0iubfvlc/originals/<任务 ID>/` |
+
+手头只有源码时，可在两个新库中各生成同样三种本机回环样本，再用生成的清单运行相同的对照。采集是单独的准备步骤。新样本会有新的任务 ID、端口、时间戳和哈希。
+
+```powershell
+$p7 = Join-Path '.runtime/acceptance/p7' ('inputs-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force $p7 | Out-Null
+$p5Exe = Join-Path $p7 'verax-threat-run.exe'
+go build -o $p5Exe ./cmd/verax-threat-run
+if ($LASTEXITCODE -ne 0) { throw 'P5 构建失败' }
+
+$samples = @(
+    @{ scenario = 'debug-content-exposure'; outcome = 'CONFIRMED'; exit = 0 }
+    @{ scenario = 'unexpected-tcp-port-open'; outcome = 'non_compliant'; exit = 0 }
+    @{ scenario = 'debug-content-exposure'; outcome = 'INSUFFICIENT_EVIDENCE'; exit = 1; fault = 'http_wire' }
+)
+$cases = @(
+    foreach ($index in 1..2) {
+        $db = Join-Path $p7 "p5-$index.sqlite"
+        $archives = Join-Path $p7 "originals-$index"
+        foreach ($sample in $samples) {
+            $capture = @('-mode', 'execute', '-db', $db, '-archives', $archives, '-scenario', $sample.scenario)
+            if ($sample.ContainsKey('fault')) { $capture += @('-fault', $sample.fault) }
+            $saved = & $p5Exe @capture 2> (Join-Path $p7 'capture.stderr')
+            if ($LASTEXITCODE -ne $sample.exit) { throw "P5 样本执行失败，见 $p7/capture.stderr" }
+            $run = $saved | ConvertFrom-Json
+            if (!$run.task_id -or $run.decision.outcome -ne $sample.outcome) { throw 'P5 样本裁决或任务 ID 不符' }
+            @{ database = $db; task_id = $run.task_id; outcome = $sample.outcome }
+        }
+    }
+)
+$manifest = Join-Path $p7 'manifest.json'
+@{ cases = $cases } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8NoBOM $manifest
+go run ./cmd/verax-p7-compare -manifest $manifest -repeat 10 > (Join-Path $p7 'comparison.json')
+$LASTEXITCODE
+```
+
+### 计时和核对
+
+每轮测量两个批次，各处理六条样本。10 轮交替先跑 A 和先跑 B，各占 5 轮。编译、进程启动、输入清单加载、源文件哈希、结果核对及 JSON 输出在计时边界之外。采样前的完整性核对已读取输入文件，运行期间沿用操作系统文件缓存。
+
+| 指标 | 计时范围 |
+| --- | --- |
+| 提交耗时（B） | 每次调用 P6 的 `Submit` 到返回，涵盖源任务校验和队列写入 |
+| 排队时间（B） | 保存的 `started_at - queued_at`，含后续提交及等待前序任务的时间 |
+| 重判执行时间（A、B） | 每条任务调用 `Recompute` 到返回，涵盖原件读取、SHA-256 与指针校验及裁决 |
+| 批次总耗时（A） | 从开始读第一条 P5 记录到最后一条重判返回 |
+| 批次总耗时（B） | 从打开本轮临时 P6 库到最后一个 `RunNextTimed` 返回，含建表、提交、领取、读取 P5 和保存结果 |
+
+JSON 中计时的单位为纳秒。`summary` 给出 10 轮批次总耗时及每批六条任务的提交、排队、重判耗时之和的最小值、中位数、最大值。各任务的等待时间可重叠，排队时间之和可能超过批次总耗时。
+
+报告逐条输出两组裁决、理由、`stored_outcome`、`matches_stored`、已验证原件及计时。每条的 A 组结果位于 `sequential.result`，B 组位于 `queued.review.result`。两组完整结果逐字段比较，包含证据 ID、SHA-256、JSON Pointer 和采纳或排除记录。B 组用 `Status` 在计时外读回持久化结果，核对终态及复核记录。每轮都核对清单中的预期裁决、原裁决与 `matches_stored`。`sha256_before` 和 `sha256_after` 包含两份源库及对应任务目录的文件哈希。报告列出差异的轮次、任务及字段，比较或输入完整性核对失败时退出非零。
+
+### 本地验收结果
+
+2026-11-26 在 Windows amd64（10.0.26100.0）、Intel Core i5-11260H、Go 1.26.1 上运行，12 个逻辑 CPU，`GOMAXPROCS=12`，队列 1 个 worker。10 轮的 60 次逐条对照全部一致，两组的 `matches_stored` 均为 `true`。2 份 P5 源库和六个归档目录中的 20 个文件在实验前后 SHA-256 完全一致。
+
+| 裁决 | 样本数 | 10 轮核对 | 理由 |
+| --- | ---: | ---: | --- |
+| `CONFIRMED` | 2 | 20/20 | `both_positive` |
+| `non_compliant` | 2 | 20/20 | 已观察到不应开放的端口 |
+| `INSUFFICIENT_EVIDENCE` | 2 | 20/20 | `evidence_excluded` |
+
+证据不足的两条 P5 任务为 `partial`，B 组复核状态为 `completed`。每轮两组均核对了 10 份步骤原件引用。
+
+| 指标（ms） | 最小值 | 中位数 | 最大值 |
+| --- | ---: | ---: | ---: |
+| A 批次总耗时 | 6.290 | 8.447 | 11.512 |
+| B 批次总耗时 | 71.805 | 80.836 | 116.274 |
+| A 每批重判耗时之和 | 1.173 | 2.789 | 3.357 |
+| B 每批重判耗时之和 | 0.521 | 2.877 | 4.095 |
+| B 每批提交耗时之和 | 22.782 | 26.768 | 51.417 |
+| B 每批排队时间之和 | 181.512 | 203.852 | 340.205 |
+
+耗时描述本机这六条样本在上述计时边界内的观察。逐条结果、原始计时和文件哈希见本地 `.runtime/acceptance/p7-comparison.json`。
+
+`go test -count=1 ./...` 和 `go vet ./...` 均通过。P3 的 4 份历史回放与 P4 的 3 份历史报告均与原输出逐字节一致。P5 六条 CLI 重判、P6 提交、执行、状态查询及只读 Web 检查通过。集成与 Docker 验收安排在后续 P7 切片。
+
 ## 模块边界
 
 | 模块 | 职责及独立使用方式 |
@@ -226,6 +321,7 @@ go vet ./...
 | `internal/threatrun` | 验证模型与规则关联、调度固定观测、保存 P5 运行记录与原件并支持只读重判 |
 | `internal/threatreview` | 保存 P6 任务与重判结果，提供队列操作和只读历史查询 |
 | `cmd/verax-threat-review-web`、`internal/threatreviewweb` | 通过回环 HTTP 浏览 P6 历史和已保存的复核详情 |
+| `cmd/verax-p7-compare` | 用同一份本地输入对照顺序离线重判与单 worker 队列复核 |
 
 模块之间传递明确的 Struct。规则模块负责加载规则，判定模块执行纯函数。原顺序核查通过 `internal/repository` 写入数据，P5 通过 `internal/threatrun` 管理演示数据库。`ToolExecutor` 可替换为其他执行后端；未来 SDK 接入也可直接替换主流程注入的扫描器。
 

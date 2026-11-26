@@ -7,8 +7,8 @@
 | 调试内容暴露 | 仅 `read-debug-http`、`read-debug-http-wire`，分别独立读取 `GET http://127.0.0.1:42839/debug` | `p5-bdnhvxpi7ueuawwdtlz6j6sxo4` | `completed` / `CONFIRMED`，双正证 |
 | 非预期 TCP 端口开放 | 仅 `observe-reserved-tcp`，连接一次本批自有的 `127.0.0.1:42844` | `p5-uspniroxvucalscypzidm2syyk` | `completed` / `non_compliant`，端口关闭基线不符合 |
 
-- **HTTP 原件**。两路分别保存状态码、完整正文和实际对端。两个响应均是 HTTP 200，含 `VERAXCORE_DEMO_DEBUG_ENABLED`。`http_wire.json` 还保存线上的响应字节（Base64）。运行表只有两个 HTTP 步骤，批次只有 HTTP 原件。[计划](plan-debug.json) · [执行记录](run-debug.json) · [HTTP 客户端原件](evidence/p5-bdnhvxpi7ueuawwdtlz6j6sxo4/http.json) · [独立连接原件](evidence/p5-bdnhvxpi7ueuawwdtlz6j6sxo4/http_wire.json)
-- **TCP 原件**。记录端口 `42844`、实际对端和 `open`。运行表只有一个 TCP 步骤，批次只有 TCP 观测原件。本次结论是端口关闭基线不符合。[计划](plan-tcp.json) · [执行记录](run-tcp.json) · [TCP 原件](evidence/p5-uspniroxvucalscypzidm2syyk/tcp_listener.json)
+- **HTTP 原件**。两路分别保存状态码、完整正文和实际对端。两个响应均是 HTTP 200，含 `VERAXCORE_DEMO_DEBUG_ENABLED`。`http_wire.json` 还保存线上的响应字节（Base64）。运行表只有两个 HTTP 步骤，原件位于本地 `evidence/p5-bdnhvxpi7ueuawwdtlz6j6sxo4/`。[计划](plan-debug.json) · [执行记录](run-debug.json)
+- **TCP 原件**。本地 `evidence/p5-uspniroxvucalscypzidm2syyk/tcp_listener.json` 记录端口 `42844`、实际对端和 `open`。运行表只有一个 TCP 步骤。本次结论是端口关闭基线不符合。[计划](plan-tcp.json) · [执行记录](run-tcp.json)
 
 实际执行前，程序按计划位置登记即将调用的步骤，SQLite 校验其 ID、来源和次序。调用结束后保存原件引用与步骤状态。上表的两个批次中，计划中的步骤与已登记步骤逐项相符，未选中的步骤无登记记录、无观测原件。[SQLite 实查结果](queries.json)
 
@@ -16,7 +16,9 @@
 
 ## 复现计划和执行
 
-在项目根目录使用 PowerShell。计划命令只读取配置并向标准输出写 JSON，两个计划模式实跑均没有创建 SQLite 或原件目录。执行默认使用独立的 `.runtime/acceptance/p5/p5.sqlite`。每次执行会生成新的任务 ID，原件保存在 `.runtime/acceptance/p5/evidence/<任务 ID>/`。本页验收原件用 `-archives docs/verification/p5/evidence` 保存。[验收原件](evidence/)
+在项目根目录使用 PowerShell。计划命令只读取配置并向标准输出写 JSON，两个计划模式实跑均没有创建 SQLite 或原件目录。执行默认使用独立的 `.runtime/acceptance/p5/p5.sqlite`。每次执行会生成新的任务 ID，原件默认保存在 `.runtime/acceptance/p5/evidence/<任务 ID>/`。
+
+本页历史验收使用 `-archives docs/verification/p5/evidence`。按原任务 ID 查询或重判时，从本地验收工作区或其离线备份恢复对应的 SQLite 和原件，保留根目录下的原相对路径。也可执行下列命令生成新的等价样本。[P7 归档取得方式](../../../README.md#取得-p5-输入)
 
 ```powershell
 $p5 = '.runtime/acceptance/p5'
@@ -96,7 +98,7 @@ $LASTEXITCODE
 Test-Path (Join-Path $rejection 'rejected.sqlite'), (Join-Path $rejection 'rejected-evidence')
 ```
 
-任务 `p5-47v5h24r56r7trmq2zl25e5qoc` 在第二路收到响应后注入采集故障，执行退出 `1`。SQLite 中 `http` 为 `success`，`http_wire` 为 `failed`，任务为 `partial`，裁决为 `INSUFFICIENT_EVIDENCE / evidence_excluded`。第一路原件仍被采纳，第二路的原始响应完整保留，裁决以 `http_execution_incomplete` 排除，并可通过 `record_pointer` 和步骤的原件引用定位。[故障执行记录](run-http-wire-failure.json) · [成功来源原件](evidence/p5-47v5h24r56r7trmq2zl25e5qoc/http.json) · [失败来源原件](evidence/p5-47v5h24r56r7trmq2zl25e5qoc/http_wire.json)
+任务 `p5-47v5h24r56r7trmq2zl25e5qoc` 在第二路收到响应后注入采集故障，执行退出 `1`。SQLite 中 `http` 为 `success`，`http_wire` 为 `failed`，任务为 `partial`，裁决为 `INSUFFICIENT_EVIDENCE / evidence_excluded`。第一路原件仍被采纳，第二路的原始响应完整保留，裁决以 `http_execution_incomplete` 排除。用 `record_pointer` 和步骤引用可定位本地 `evidence/p5-47v5h24r56r7trmq2zl25e5qoc/` 中的原件。[故障执行记录](run-http-wire-failure.json)
 
 ```powershell
 & $exe -mode execute -scenario debug-content-exposure -fault http_wire

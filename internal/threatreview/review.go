@@ -60,13 +60,25 @@ func (store *Store) Submit(ctx context.Context, sourceDatabase, sourceTaskID str
 // RunNext claims and executes one queued task. A nil task and nil error mean
 // the queue has no waiting task. A recompute error is persisted on a failed task.
 func (store *Store) RunNext(ctx context.Context) (*Task, error) {
-	return store.runNext(ctx, func(ctx context.Context, task Task) (threatrun.ReplayedRun, error) {
+	task, _, err := store.RunNextTimed(ctx)
+	return task, err
+}
+
+// RunNextTimed runs the same worker as RunNext and reports time spent inside Recompute.
+// Source loading, queue operations, and result persistence are outside that duration.
+func (store *Store) RunNextTimed(ctx context.Context) (*Task, time.Duration, error) {
+	var elapsed time.Duration
+	task, err := store.runNext(ctx, func(ctx context.Context, task Task) (threatrun.ReplayedRun, error) {
 		run, err := readSource(ctx, task.SourceDatabase, task.SourceTaskID)
 		if err != nil {
 			return threatrun.ReplayedRun{}, err
 		}
-		return threatrun.Recompute(run)
+		started := time.Now()
+		result, err := threatrun.Recompute(run)
+		elapsed = time.Since(started)
+		return result, err
 	})
+	return task, elapsed, err
 }
 
 func (store *Store) runNext(ctx context.Context, recompute func(context.Context, Task) (threatrun.ReplayedRun, error)) (*Task, error) {

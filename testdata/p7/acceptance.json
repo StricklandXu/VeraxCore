@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "database": ".runtime/acceptance/p5/p5.sqlite",
+      "task_id": "p5-bdnhvxpi7ueuawwdtlz6j6sxo4",
+      "outcome": "CONFIRMED"
+    },
+    {
+      "database": ".runtime/acceptance/p5/p5.sqlite",
+      "task_id": "p5-uspniroxvucalscypzidm2syyk",
+      "outcome": "non_compliant"
+    },
+    {
+      "database": ".runtime/acceptance/p5/p5.sqlite",
+      "task_id": "p5-47v5h24r56r7trmq2zl25e5qoc",
+      "outcome": "INSUFFICIENT_EVIDENCE"
+    },
+    {
+      "database": ".runtime/acceptance/p5-replay-verification/run-0iubfvlc/new.sqlite",
+      "task_id": "p5-apg6amvgouot74dunppicuuyeb",
+      "outcome": "CONFIRMED"
+    },
+    {
+      "database": ".runtime/acceptance/p5-replay-verification/run-0iubfvlc/new.sqlite",
+      "task_id": "p5-l6fe2s6zj4fclrfqtpv7t6jodt",
+      "outcome": "non_compliant"
+    },
+    {
+      "database": ".runtime/acceptance/p5-replay-verification/run-0iubfvlc/new.sqlite",
+      "task_id": "p5-bdb6cfxybo2av6ssivuwkmm6hy",
+      "outcome": "INSUFFICIENT_EVIDENCE"
+    }
+  ]
+}
