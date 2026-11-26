@@ -1,0 +1,118 @@
+{
+  "task_id": "p5-uspniroxvucalscypzidm2syyk",
+  "plan": {
+    "asset": {
+      "id": "veraxcore-demo-service",
+      "name": "VeraxCore 内置回环演示服务"
+    },
+    "entry": {
+      "id": "loopback-reserved-tcp",
+      "asset_id": "veraxcore-demo-service",
+      "host_scope": "loopback",
+      "scheme": "tcp",
+      "method": "OBSERVE",
+      "path": "reserved-port"
+    },
+    "fixture": "demo-reserved-tcp",
+    "scenario": {
+      "id": "unexpected-tcp-port-open",
+      "entry_id": "loopback-reserved-tcp",
+      "description": "应关闭的演示 TCP 入口处于监听状态。",
+      "access_precondition": "本批次的内置回环演示成功预留独立实验监听端口。",
+      "expected_state": "实验 TCP 端口应关闭。",
+      "rationale": "额外的监听入口扩大了本地可访问的服务面，因此需要验证端口关闭基线。",
+      "evidence_scope": "只记录本批次预留实验端口及其 TCP 状态，裁决限于端口关闭基线。",
+      "stride": {
+        "rationale": "这是入口暴露面的配置偏差。观测内容尚不足以判定具体 STRIDE 威胁。"
+      },
+      "attack": {
+        "status": "unmapped",
+        "rationale": "一个开放的实验监听端口只说明基线偏差，尚无对应攻击者行为的观测证据。"
+      },
+      "candidate_rule_ids": [
+        "demo-reserved-tcp-port-closed"
+      ],
+      "required_sources": [
+        "tcp_listener"
+      ]
+    },
+    "candidates": [
+      {
+        "rule": {
+          "id": "demo-reserved-tcp-port-closed",
+          "name": "预留实验 TCP 端口应关闭",
+          "kind": "port_closed",
+          "fixture": "demo-reserved-tcp",
+          "attack": {
+            "status": "unmapped",
+            "rationale": "观测本批预留端口的监听状态只支持端口关闭基线裁决。"
+          }
+        },
+        "decision": "selected",
+        "reason": "场景的 ATT\u0026CK 状态为未映射，使用场景显式关联且入口和证据匹配的规则。"
+      }
+    ],
+    "rule": {
+      "id": "demo-reserved-tcp-port-closed",
+      "name": "预留实验 TCP 端口应关闭",
+      "kind": "port_closed",
+      "fixture": "demo-reserved-tcp",
+      "attack": {
+        "status": "unmapped",
+        "rationale": "观测本批预留端口的监听状态只支持端口关闭基线裁决。"
+      }
+    },
+    "selection_reason": "场景的 ATT\u0026CK 状态为未映射，使用场景显式关联且入口和证据匹配的规则。 按配置次序选择首个适用规则。",
+    "steps": [
+      {
+        "id": "observe-reserved-tcp",
+        "source": "tcp_listener",
+        "description": "观测本批次内置回环演示所预留的实验监听端口。",
+        "evidence_requirement": "保留实际端口与 TCP 状态，由端口应关闭基线判定。"
+      }
+    ]
+  },
+  "endpoint": {
+    "scheme": "tcp",
+    "host": "127.0.0.1",
+    "port": 42844,
+    "method": "OBSERVE",
+    "path": "reserved-port"
+  },
+  "started_at": "2026-11-26T08:05:33.1580339Z",
+  "finished_at": "2026-11-26T08:05:33.1780249Z",
+  "status": "completed",
+  "decision": {
+    "rule_id": "demo-reserved-tcp-port-closed",
+    "outcome": "non_compliant",
+    "reason": "已观察到不应开放的端口",
+    "expected": "TCP 42844 closed",
+    "observed": "open",
+    "details": {
+      "rule_id": "demo-reserved-tcp-port-closed",
+      "name": "预留实验 TCP 端口应关闭",
+      "verdict": "non_compliant",
+      "expected": "TCP 42844 closed",
+      "observed": "open",
+      "reason": "已观察到不应开放的端口"
+    }
+  },
+  "steps": [
+    {
+      "position": 1,
+      "step_id": "observe-reserved-tcp",
+      "source": "tcp_listener",
+      "started_at": "2026-11-26T08:05:33.1689406Z",
+      "finished_at": "2026-11-26T08:05:33.1742818Z",
+      "status": "success",
+      "evidence": [
+        {
+          "path": "docs/verification/p5/evidence/p5-uspniroxvucalscypzidm2syyk/tcp_listener.json",
+          "sha256": "a6d3eabc55ccd1ce40a5db5c579698c6434aa35fed03c834ab6bc525d16204c8",
+          "pointer": "#/observation",
+          "evidence_id": "p5-uspniroxvucalscypzidm2syyk-tcp_listener"
+        }
+      ]
+    }
+  ]
+}

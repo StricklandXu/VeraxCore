@@ -1,0 +1,63 @@
+{
+  "asset": {
+    "id": "veraxcore-demo-service",
+    "name": "VeraxCore 内置回环演示服务"
+  },
+  "entries": [
+    {
+      "id": "loopback-http-debug",
+      "asset_id": "veraxcore-demo-service",
+      "host_scope": "loopback",
+      "scheme": "http",
+      "method": "GET",
+      "path": "/debug"
+    },
+    {
+      "id": "loopback-reserved-tcp",
+      "asset_id": "veraxcore-demo-service",
+      "host_scope": "loopback",
+      "scheme": "tcp",
+      "method": "OBSERVE",
+      "path": "reserved-port"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "debug-content-exposure",
+      "entry_id": "loopback-http-debug",
+      "description": "能够访问演示入口的客户端读到本不应暴露的调试内容。",
+      "access_precondition": "客户端能访问本批次内置演示的回环 HTTP 入口，并发送 GET /debug。",
+      "expected_state": "该入口不向可连接的客户端返回演示调试标记。",
+      "rationale": "同机客户端能够到达该路由，回环监听仍需要验证是否返回本应关闭的调试内容。",
+      "evidence_scope": "两个来源独立读取同一入口的响应。正证只表明响应返回固定标记 VERAXCORE_DEMO_DEBUG_ENABLED。",
+      "stride": {
+        "category": "Information Disclosure",
+        "rationale": "调试响应超出该入口预期公开的内容范围。"
+      },
+      "attack": {
+        "status": "unmapped",
+        "rationale": "固定标记可读只说明本地演示的响应内容，尚无证据将其与具体攻击者技术关联。"
+      },
+      "candidate_rule_ids": ["web-debug-not-exposed"],
+      "required_sources": ["http", "http_wire"]
+    },
+    {
+      "id": "unexpected-tcp-port-open",
+      "entry_id": "loopback-reserved-tcp",
+      "description": "应关闭的演示 TCP 入口处于监听状态。",
+      "access_precondition": "本批次的内置回环演示成功预留独立实验监听端口。",
+      "expected_state": "实验 TCP 端口应关闭。",
+      "rationale": "额外的监听入口扩大了本地可访问的服务面，因此需要验证端口关闭基线。",
+      "evidence_scope": "只记录本批次预留实验端口及其 TCP 状态，裁决限于端口关闭基线。",
+      "stride": {
+        "rationale": "这是入口暴露面的配置偏差。观测内容尚不足以判定具体 STRIDE 威胁。"
+      },
+      "attack": {
+        "status": "unmapped",
+        "rationale": "一个开放的实验监听端口只说明基线偏差，尚无对应攻击者行为的观测证据。"
+      },
+      "candidate_rule_ids": ["demo-reserved-tcp-port-closed"],
+      "required_sources": ["tcp_listener"]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "case": "missing_check_association",
+    "model": ".runtime/acceptance/p4/model-no-check.json",
+    "scenario": "debug-content-exposure",
+    "input": ".runtime/acceptance/p1-20261123T143358787+0800-584b8ea5/replay.input.json",
+    "exit_code": 1,
+    "stdout_bytes": 0,
+    "stderr": "error: scenario \"debug-content-exposure\" has no associated check"
+  },
+  {
+    "case": "archive_entry_mismatch",
+    "model": "configs/demo-threat-model.json",
+    "scenario": "debug-content-exposure",
+    "input": ".runtime/acceptance/p4/archive-entry-mismatch.json",
+    "exit_code": 1,
+    "stdout_bytes": 0,
+    "stderr": "error: archive endpoint mismatch at records[1].endpoint: entry \"loopback-http-debug\" requires GET /debug over http on a loopback address with a valid port; got {Scheme:http Host:127.0.0.1 Port:38080 Method:GET Path:/not-debug}"
+  }
+]

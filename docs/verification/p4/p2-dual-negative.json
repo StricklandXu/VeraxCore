@@ -1,0 +1,66 @@
+{
+  "asset": {
+    "id": "veraxcore-demo-service",
+    "name": "VeraxCore 本地演示服务"
+  },
+  "entry": {
+    "id": "loopback-http-debug",
+    "asset_id": "veraxcore-demo-service",
+    "host_scope": "loopback",
+    "scheme": "http",
+    "method": "GET",
+    "path": "/debug",
+    "archive_bindings": [
+      {
+        "batch_id": "p2-20261123T145244368+0800-d531dc89",
+        "endpoint": {
+          "scheme": "http",
+          "host": "127.0.0.1",
+          "port": 43806,
+          "method": "GET",
+          "path": "/debug"
+        }
+      }
+    ]
+  },
+  "scenario": {
+    "id": "debug-content-exposure",
+    "entry_id": "loopback-http-debug",
+    "description": "能够访问演示入口的客户端读到本不应暴露的调试内容。",
+    "access_precondition": "演示服务在回环地址上运行，客户端能连接到该观测批次监听的端口，并发送 HTTP GET /debug。",
+    "expected_state": "该入口不向可连接的客户端返回演示调试标记。",
+    "rationale": "回环监听限定了访问范围。同机可访问的客户端仍能请求该路由，因此需要从响应中检查本应关闭的调试内容是否可读。",
+    "evidence_scope": "演示的调试响应仅含固定标记 VERAXCORE_DEMO_DEBUG_ENABLED。标记可读只能证明演示调试入口返回了标记，无法据此断言真实敏感数据泄露。",
+    "check_id": "web-debug-not-exposed"
+  },
+  "verdict": {
+    "rule_id": "web-debug-not-exposed",
+    "synthetic": false,
+    "outcome": "NO_FINDING",
+    "reason_code": "both_negative",
+    "reason": "两份可比较的反证均支持本次演示条件下未发现该标记。",
+    "evidence": [
+      {
+        "source": "nuclei",
+        "evidence_id": "p2-20261123T145244368+0800-d531dc89-nuclei",
+        "raw_ref": "#/records/0/nuclei",
+        "polarity": "NEGATIVE",
+        "archive": {
+          "path": ".runtime/acceptance/p2-20261123T145244368+0800-d531dc89/replay.input.json",
+          "sha256": "3a9a8844b8bbbaeb9b76155bb13429ba666ab3e2bd7057c47f008ee4a2515234"
+        }
+      },
+      {
+        "source": "http",
+        "evidence_id": "p2-20261123T145244368+0800-d531dc89-http",
+        "raw_ref": "#/records/1/http",
+        "polarity": "NEGATIVE",
+        "archive": {
+          "path": ".runtime/acceptance/p2-20261123T145244368+0800-d531dc89/replay.input.json",
+          "sha256": "3a9a8844b8bbbaeb9b76155bb13429ba666ab3e2bd7057c47f008ee4a2515234"
+        }
+      }
+    ],
+    "excluded_evidence": []
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "database": ".runtime/acceptance/p5/p5.sqlite",
+  "run_sql": "SELECT task_id, status, outcome, plan_json, endpoint_json, decision_json FROM p5_runs WHERE task_id = ?",
+  "steps_sql": "SELECT position, step_id, source, status, error, evidence_json FROM p5_steps WHERE task_id = ? ORDER BY position",
+  "integrity_check": "ok",
+  "foreign_key_violations": 0,
+  "total_runs": 3,
+  "total_steps": 5,
+  "results": [
+    {
+      "task_id": "p5-bdnhvxpi7ueuawwdtlz6j6sxo4",
+      "scenario": "debug-content-exposure",
+      "rule": "web-debug-not-exposed",
+      "status": "completed",
+      "outcome": "CONFIRMED",
+      "reason_code": "both_positive",
+      "endpoint": {
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 42839,
+        "method": "GET",
+        "path": "/debug"
+      },
+      "steps": [
+        {
+          "position": 1,
+          "step_id": "read-debug-http",
+          "source": "http",
+          "status": "success",
+          "error": "",
+          "evidence": [
+            {
+              "path": "docs/verification/p5/evidence/p5-bdnhvxpi7ueuawwdtlz6j6sxo4/http.json",
+              "sha256": "0af0070ea4bdf9b8c73ed8aaecc82011805906f511e40977fc58e9ea8478d418",
+              "pointer": "#/http",
+              "evidence_id": "p5-bdnhvxpi7ueuawwdtlz6j6sxo4-http"
+            }
+          ]
+        },
+        {
+          "position": 2,
+          "step_id": "read-debug-http-wire",
+          "source": "http_wire",
+          "status": "success",
+          "error": "",
+          "evidence": [
+            {
+              "path": "docs/verification/p5/evidence/p5-bdnhvxpi7ueuawwdtlz6j6sxo4/http_wire.json",
+              "sha256": "4bd8203f623d945591adf053d619237cdf07dd917d93deb7e05039dbc0f1bd8c",
+              "pointer": "#/http",
+              "evidence_id": "p5-bdnhvxpi7ueuawwdtlz6j6sxo4-http_wire"
+            }
+          ]
+        }
+      ],
+      "raw_ref_and_hash_verified": true
+    },
+    {
+      "task_id": "p5-uspniroxvucalscypzidm2syyk",
+      "scenario": "unexpected-tcp-port-open",
+      "rule": "demo-reserved-tcp-port-closed",
+      "status": "completed",
+      "outcome": "non_compliant",
+      "reason_code": null,
+      "endpoint": {
+        "scheme": "tcp",
+        "host": "127.0.0.1",
+        "port": 42844,
+        "method": "OBSERVE",
+        "path": "reserved-port"
+      },
+      "steps": [
+        {
+          "position": 1,
+          "step_id": "observe-reserved-tcp",
+          "source": "tcp_listener",
+          "status": "success",
+          "error": "",
+          "evidence": [
+            {
+              "path": "docs/verification/p5/evidence/p5-uspniroxvucalscypzidm2syyk/tcp_listener.json",
+              "sha256": "a6d3eabc55ccd1ce40a5db5c579698c6434aa35fed03c834ab6bc525d16204c8",
+              "pointer": "#/observation",
+              "evidence_id": "p5-uspniroxvucalscypzidm2syyk-tcp_listener"
+            }
+          ]
+        }
+      ],
+      "raw_ref_and_hash_verified": true
+    },
+    {
+      "task_id": "p5-47v5h24r56r7trmq2zl25e5qoc",
+      "scenario": "debug-content-exposure",
+      "rule": "web-debug-not-exposed",
+      "status": "partial",
+      "outcome": "INSUFFICIENT_EVIDENCE",
+      "reason_code": "evidence_excluded",
+      "endpoint": {
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 42846,
+        "method": "GET",
+        "path": "/debug"
+      },
+      "steps": [
+        {
+          "position": 1,
+          "step_id": "read-debug-http",
+          "source": "http",
+          "status": "success",
+          "error": "",
+          "evidence": [
+            {
+              "path": "docs/verification/p5/evidence/p5-47v5h24r56r7trmq2zl25e5qoc/http.json",
+              "sha256": "046fec6438725f5de113c176506478df9012d9831df99d10d4802f5f4fb4156a",
+              "pointer": "#/http",
+              "evidence_id": "p5-47v5h24r56r7trmq2zl25e5qoc-http"
+            }
+          ]
+        },
+        {
+          "position": 2,
+          "step_id": "read-debug-http-wire",
+          "source": "http_wire",
+          "status": "failed",
+          "error": "injected http_wire collection failure after response capture",
+          "evidence": [
+            {
+              "path": "docs/verification/p5/evidence/p5-47v5h24r56r7trmq2zl25e5qoc/http_wire.json",
+              "sha256": "da6dad6967683198d2a1c5f0103b7606e0cac0714812cbcc4720cb4eeb5fed8d",
+              "pointer": "#/http",
+              "evidence_id": "p5-47v5h24r56r7trmq2zl25e5qoc-http_wire"
+            }
+          ]
+        }
+      ],
+      "raw_ref_and_hash_verified": true
+    }
+  ]
+}

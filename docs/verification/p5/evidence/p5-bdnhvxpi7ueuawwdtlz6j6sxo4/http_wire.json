@@ -1,0 +1,32 @@
+{
+  "batch_id": "p5-bdnhvxpi7ueuawwdtlz6j6sxo4",
+  "source": "http_wire",
+  "endpoint": {
+    "scheme": "http",
+    "host": "127.0.0.1",
+    "port": 42839,
+    "method": "GET",
+    "path": "/debug"
+  },
+  "observed_at": "2026-11-26T08:05:33.0533623Z",
+  "peer": "127.0.0.1:42839",
+  "headers": {
+    "Content-Length": [
+      "29"
+    ],
+    "Content-Type": [
+      "text/plain; charset=utf-8"
+    ],
+    "Date": [
+      "Thu, 26 Nov 2026 08:05:33 GMT"
+    ]
+  },
+  "wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9dXRmLTgNCkRhdGU6IFRodSwgMjYgTm92IDIwMjYgMDg6MDU6MzMgR01UDQpDb250ZW50LUxlbmd0aDogMjkNCkNvbm5lY3Rpb246IGNsb3NlDQoNClZFUkFYQ09SRV9ERU1PX0RFQlVHX0VOQUJMRUQK",
+  "http": {
+    "execution_status": "success",
+    "status_code": 200,
+    "body": "VERAXCORE_DEMO_DEBUG_ENABLED\n",
+    "body_complete": true,
+    "redirected": false
+  }
+}

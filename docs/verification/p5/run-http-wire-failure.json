@@ -1,0 +1,168 @@
+{
+  "task_id": "p5-47v5h24r56r7trmq2zl25e5qoc",
+  "plan": {
+    "asset": {
+      "id": "veraxcore-demo-service",
+      "name": "VeraxCore 内置回环演示服务"
+    },
+    "entry": {
+      "id": "loopback-http-debug",
+      "asset_id": "veraxcore-demo-service",
+      "host_scope": "loopback",
+      "scheme": "http",
+      "method": "GET",
+      "path": "/debug"
+    },
+    "fixture": "demo-debug-http",
+    "scenario": {
+      "id": "debug-content-exposure",
+      "entry_id": "loopback-http-debug",
+      "description": "能够访问演示入口的客户端读到本不应暴露的调试内容。",
+      "access_precondition": "客户端能访问本批次内置演示的回环 HTTP 入口，并发送 GET /debug。",
+      "expected_state": "该入口不向可连接的客户端返回演示调试标记。",
+      "rationale": "同机客户端能够到达该路由，回环监听仍需要验证是否返回本应关闭的调试内容。",
+      "evidence_scope": "两个来源独立读取同一入口的响应。正证只表明响应返回固定标记 VERAXCORE_DEMO_DEBUG_ENABLED。",
+      "stride": {
+        "category": "Information Disclosure",
+        "rationale": "调试响应超出该入口预期公开的内容范围。"
+      },
+      "attack": {
+        "status": "unmapped",
+        "rationale": "固定标记可读只说明本地演示的响应内容，尚无证据将其与具体攻击者技术关联。"
+      },
+      "candidate_rule_ids": [
+        "web-debug-not-exposed"
+      ],
+      "required_sources": [
+        "http",
+        "http_wire"
+      ]
+    },
+    "candidates": [
+      {
+        "rule": {
+          "id": "web-debug-not-exposed",
+          "name": "演示调试页面不应暴露",
+          "kind": "debug_marker_absent",
+          "fixture": "demo-debug-http",
+          "attack": {
+            "status": "unmapped",
+            "rationale": "核查来自本批回环演示的固定标记，观测范围不涉及 ATT\u0026CK 技术。"
+          }
+        },
+        "decision": "selected",
+        "reason": "场景的 ATT\u0026CK 状态为未映射，使用场景显式关联且入口和证据匹配的规则。"
+      }
+    ],
+    "rule": {
+      "id": "web-debug-not-exposed",
+      "name": "演示调试页面不应暴露",
+      "kind": "debug_marker_absent",
+      "fixture": "demo-debug-http",
+      "attack": {
+        "status": "unmapped",
+        "rationale": "核查来自本批回环演示的固定标记，观测范围不涉及 ATT\u0026CK 技术。"
+      }
+    },
+    "selection_reason": "场景的 ATT\u0026CK 状态为未映射，使用场景显式关联且入口和证据匹配的规则。 按配置次序选择首个适用规则。",
+    "steps": [
+      {
+        "id": "read-debug-http",
+        "source": "http",
+        "description": "使用 HTTP 客户端对本批次的内置回环演示执行 GET /debug。",
+        "evidence_requirement": "保留状态码与完整正文，记录是否重定向，供核对固定调试标记。"
+      },
+      {
+        "id": "read-debug-http-wire",
+        "source": "http_wire",
+        "description": "通过独立连接读取同一演示入口的 HTTP 响应。",
+        "evidence_requirement": "保留独立读取的状态码与完整正文，记录是否重定向；两个来源须为同一入口、同一批次且相隔不超过 30 秒。"
+      }
+    ]
+  },
+  "endpoint": {
+    "scheme": "http",
+    "host": "127.0.0.1",
+    "port": 42846,
+    "method": "GET",
+    "path": "/debug"
+  },
+  "started_at": "2026-11-26T08:05:33.2683583Z",
+  "finished_at": "2026-11-26T08:05:33.3061016Z",
+  "status": "partial",
+  "decision": {
+    "rule_id": "web-debug-not-exposed",
+    "outcome": "INSUFFICIENT_EVIDENCE",
+    "reason_code": "evidence_excluded",
+    "reason": "已提供的记录中有无法采纳的证据，详见排除理由。",
+    "details": {
+      "rule_id": "web-debug-not-exposed",
+      "synthetic": true,
+      "outcome": "INSUFFICIENT_EVIDENCE",
+      "reason_code": "evidence_excluded",
+      "reason": "已提供的记录中有无法采纳的证据，详见排除理由。",
+      "evidence": [
+        {
+          "source": "http",
+          "evidence_id": "p5-47v5h24r56r7trmq2zl25e5qoc-http",
+          "raw_ref": "#/records/0/http",
+          "polarity": "POSITIVE",
+          "archive": {
+            "path": "docs/verification/p5/evidence/p5-47v5h24r56r7trmq2zl25e5qoc/replay.input.json",
+            "sha256": "17061cdfaa60193bfae8517dc16226432d62c34fb935816a0d84cb21dee9f136"
+          }
+        }
+      ],
+      "excluded_evidence": [
+        {
+          "source": "http_wire",
+          "evidence_id": "p5-47v5h24r56r7trmq2zl25e5qoc-http_wire",
+          "raw_ref": "#/records/1/http",
+          "record_index": 1,
+          "reason_code": "http_execution_incomplete",
+          "reason": "HTTP 观测未成功完成。",
+          "archive": {
+            "path": "docs/verification/p5/evidence/p5-47v5h24r56r7trmq2zl25e5qoc/replay.input.json",
+            "sha256": "17061cdfaa60193bfae8517dc16226432d62c34fb935816a0d84cb21dee9f136"
+          },
+          "record_pointer": "#/records/1"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "position": 1,
+      "step_id": "read-debug-http",
+      "source": "http",
+      "started_at": "2026-11-26T08:05:33.2810547Z",
+      "finished_at": "2026-11-26T08:05:33.2878401Z",
+      "status": "success",
+      "evidence": [
+        {
+          "path": "docs/verification/p5/evidence/p5-47v5h24r56r7trmq2zl25e5qoc/http.json",
+          "sha256": "046fec6438725f5de113c176506478df9012d9831df99d10d4802f5f4fb4156a",
+          "pointer": "#/http",
+          "evidence_id": "p5-47v5h24r56r7trmq2zl25e5qoc-http"
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "step_id": "read-debug-http-wire",
+      "source": "http_wire",
+      "started_at": "2026-11-26T08:05:33.2919188Z",
+      "finished_at": "2026-11-26T08:05:33.3000944Z",
+      "status": "failed",
+      "error": "injected http_wire collection failure after response capture",
+      "evidence": [
+        {
+          "path": "docs/verification/p5/evidence/p5-47v5h24r56r7trmq2zl25e5qoc/http_wire.json",
+          "sha256": "da6dad6967683198d2a1c5f0103b7606e0cac0714812cbcc4720cb4eeb5fed8d",
+          "pointer": "#/http",
+          "evidence_id": "p5-47v5h24r56r7trmq2zl25e5qoc-http_wire"
+        }
+      ]
+    }
+  ]
+}

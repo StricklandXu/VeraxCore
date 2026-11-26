@@ -1,0 +1,26 @@
+{
+  "profiles": [
+    {
+      "asset_type": "web",
+      "nmap": { "ports": [3306] },
+      "nuclei": {
+        "templates": ["../templates/demo-debug.yaml"],
+        "tags": ["veraxcore-demo"]
+      },
+      "checks": [
+        {
+          "id": "web-tcp-3306-closed",
+          "name": "TCP 3306 应关闭",
+          "kind": "port_closed",
+          "port": 3306
+        },
+        {
+          "id": "web-debug-not-exposed",
+          "name": "演示调试页面不应暴露",
+          "kind": "template_not_matched",
+          "template_id": "veraxcore-debug-exposure"
+        }
+      ]
+    }
+  ]
+}

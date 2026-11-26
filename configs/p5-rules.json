@@ -1,0 +1,24 @@
+{
+  "rules": [
+    {
+      "id": "web-debug-not-exposed",
+      "name": "演示调试页面不应暴露",
+      "kind": "debug_marker_absent",
+      "fixture": "demo-debug-http",
+      "attack": {
+        "status": "unmapped",
+        "rationale": "核查来自本批回环演示的固定标记，观测范围不涉及 ATT&CK 技术。"
+      }
+    },
+    {
+      "id": "demo-reserved-tcp-port-closed",
+      "name": "预留实验 TCP 端口应关闭",
+      "kind": "port_closed",
+      "fixture": "demo-reserved-tcp",
+      "attack": {
+        "status": "unmapped",
+        "rationale": "观测本批预留端口的监听状态只支持端口关闭基线裁决。"
+      }
+    }
+  ]
+}

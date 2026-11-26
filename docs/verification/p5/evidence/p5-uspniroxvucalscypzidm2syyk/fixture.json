@@ -1,0 +1,17 @@
+{
+  "http": {
+    "scheme": "http",
+    "host": "127.0.0.1",
+    "port": 42843,
+    "method": "GET",
+    "path": "/debug"
+  },
+  "tcp": {
+    "scheme": "tcp",
+    "host": "127.0.0.1",
+    "port": 42844,
+    "method": "OBSERVE",
+    "path": "reserved-port"
+  },
+  "debug_enabled": true
+}

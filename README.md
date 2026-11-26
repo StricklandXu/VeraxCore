@@ -1,0 +1,255 @@
+# VeraxCore
+
+基于 Go 的企业资产核查原型。当前版本完成单目标命令行闭环：规则选择 → 顺序执行 Nmap/Nuclei → 结构化解析 → 预期与实测比对 → SQLite 落库 → 摘要输出。
+
+首次运行请看[中文使用手册](docs/VeraxCore使用手册.md)，包含一键验收、双终端演示、退出码解释、报告与数据库查询示例。
+
+## 环境与构建
+
+- Go 1.25 或更新版本。
+- Nmap、Nuclei 3.x 可在 PATH 中调用，或通过命令行指定可执行文件路径。
+- SQLite 使用 `modernc.org/sqlite`，不需要 CGO、C 编译器或 sqlite3 命令行工具。
+
+在项目根目录执行 PowerShell 命令：
+
+```powershell
+go mod download
+go build -o bin/veraxcore.exe ./cmd/veraxcore
+go build -o bin/demo.exe ./cmd/demo
+```
+
+如果 Go 的全局缓存目录不可写，可以先为当前终端指定项目内缓存，再执行构建命令：
+
+```powershell
+$env:GOPATH = Join-Path (Get-Location) '.cache/go'
+$env:GOMODCACHE = Join-Path (Get-Location) '.cache/gomod'
+$env:GOCACHE = Join-Path (Get-Location) '.cache/go-build'
+```
+
+## 运行最小闭环
+
+终端一：启动本地演示服务，默认关闭调试页面及 3306 监听。
+
+```powershell
+.\bin\demo.exe
+```
+
+终端二：执行核查。
+
+```powershell
+.\bin\veraxcore.exe -target http://127.0.0.1:8080 -asset-type web
+```
+
+程序创建 `data/veraxcore.db`。终端显示任务编号、工具执行状态和各条规则的结论。根页面是演示服务说明，当前产品入口是命令行。
+
+需要演示“不符合预期”时，先在终端一按 Ctrl+C 停止服务，再运行：
+
+```powershell
+.\bin\demo.exe -debug -expose-port 3306
+```
+
+再次运行相同的核查命令，会观察到 TCP 3306 开放，以及调试页面命中。3306 仅为本地 TCP 监听，不运行 MySQL；调试页面仅返回固定演示标记。
+
+如果本机已有服务监听 3306，默认核查会直接报告该端口不符合预期。此时用 `demo.exe -debug` 即可演示两个不符合项，不必再占用同一端口。需要完全可控的端口演示时，可将 JSON 中的扫描端口、端口规则和名称一起改为一个空闲端口，例如 13306，并使用 `-expose-port 13306`。
+
+工具路径可显式指定：
+
+```powershell
+.\bin\veraxcore.exe -target http://127.0.0.1:8080 -nmap 'C:\Program Files (x86)\Nmap\nmap.exe' -nuclei 'C:\Users\86180\go\bin\nuclei.exe'
+```
+
+其他参数可通过 `-h` 查看。`-json` 输出完整结构化报告；`-tool-timeout 45s` 设置每个工具的最大运行时间；`-db` 设置 SQLite 路径。
+
+退出码：`0` 全部符合预期；`1` 参数、配置或持久化错误；`2` 存在不符合预期的项目；`3` 存在无法判定或工具执行不完整。无法判定优先于不符合预期。
+
+## 两条初始规则
+
+`configs/rules.json` 将 `web` 资产映射到 TCP 3306 检查、`veraxcore-demo` 标签以及项目自带模板。
+
+- `port_closed`：明确观察到关闭才符合预期；开放则不符合预期；过滤、未覆盖或工具失败均无法判定。
+- `template_not_matched`：模板已加载、请求完成且没有错误时，未命中才符合本条预期；命中则不符合预期。空输出或请求失败不视为通过。
+
+模板路径相对于 JSON 文件所在目录解析。当前使用单请求 HTTP 模板，判定依据包含 Nuclei 的完成统计；后续接入多步骤、工作流等模板时，需要同步审查完成条件。
+
+执行状态 `success / failed / timeout / canceled` 与核查结论 `compliant / non_compliant / unknown` 分别保存。`completed` 表示两个工具都完成了有效扫描；`partial` 表示至少一个工具失败。任务完成不代表资产符合预期，单条检查未命中也不代表资产安全。
+
+## 离线回放演示核查
+
+回放读取本地 JSON，核查同一演示入口的 `GET /debug` 是否返回 HTTP 200 且正文包含 `VERAXCORE_DEMO_DEBUG_ENABLED`。运行时只读取输入文件并输出 JSON。以下两份样本均在文件内标注为合成数据。
+
+```powershell
+go run ./cmd/verax-replay -input testdata/replay/confirmed.json
+go run ./cmd/verax-replay -input testdata/replay/conflict.json
+```
+
+输入对象必须包含 `synthetic` 布尔值和 `records` 数组。每条记录注明来源、唯一证据 ID、原始记录引用、核查项 ID、批次 ID、带时区的 RFC3339 观测时间，以及实际入口的协议、主机、有效端口、方法和路径。用同一批次 ID 标识同一演示实例的同一轮观测。只有核查项、批次、入口一致且观测时间差至多 30 秒的两份证据可比较。
+
+- `nuclei` 存档包含固定模板 `templates/demo-debug.yaml`（`veraxcore-debug-exposure`）的请求计划、执行状态、退出码、stdout 和 stderr。计划入口与观测入口一致，完成统计必须证明该单次请求成功完成。命中的 `matched-at` 也须对应观测入口。
+- `http` 存档包含独立 GET 的执行状态、响应状态码、响应正文、正文完整性和是否跟随重定向。完整且未重定向的 200 响应包含标记时为正证。完整且未重定向的 200 或 404 响应缺少标记时为反证。HTTP 存档必须来自独立观测。缺少独立 HTTP 存档的历史运行适用于单源回放。
+- 每种来源最多一条。重复来源的记录全部排除，其他可采纳的证据仍会保留。原始引用必须按输入数组的零基下标和来源写为 `#/records/<index>/<source>`，并指向当前记录中的存档。引用错误为 `invalid_raw_ref`，对应存档缺失或为 `null` 时为 `raw_ref_archive_missing`。
+
+两份可比较的正证得出 `CONFIRMED`，一正一反得出 `CONFLICT`，两份反证得出 `NO_FINDING`。一份正证且另一来源缺席时得出 `SUSPECTED`，其余情况得出 `INSUFFICIENT_EVIDENCE`。输出含有稳定的理由代码、可采纳的证据引用及排除原因。任一裁决成功写出 JSON 时退出 0，无法读取输入或输入格式非法时退出 1。
+
+### P3 双源实测验收
+
+在项目根目录的 PowerShell 中运行。Windows 环境需要 Python 3.7 或更新版本，以及 PATH 上的 `go`、`nuclei`、`curl.exe` 和 `netstat.exe`。
+
+```powershell
+py -3 scripts/verify_replay.py
+```
+
+脚本依次运行标记开启和关闭两个场景。每个场景启动独立的回环演示进程。Nuclei 使用项目的 `templates/demo-debug.yaml`，curl 独立请求同一实例的 `GET /debug`。每路直接写入自己的原件，结束后保存执行状态。采集完成后，脚本按监听 PID 和进程记录核对实例，只结束该批启动的演示进程，再用 `synthetic: false` 的输入调用 `verax-replay`。
+
+每次运行在 `.runtime/acceptance/p3/` 下创建新目录，并为每个场景分配独立批次。控制台打印该批次 `summary.json` 的路径。同目录可复核 `instance.json`、`nuclei.plan.json`、`nuclei.json` 和两条输出流，以及 `http.json`、`http.headers`、`http.body` 和 curl 的原始输出。回放的输入、输出、错误流及含退出码的执行记录分别为 `replay.input.json`、`replay.stdout.json`、`replay.stderr`、`replay.execution.json`。
+
+开启场景须得到 `CONFIRMED / both_positive`，关闭场景须得到 `NO_FINDING / both_negative`。每批摘要同时核对监听进程、请求入口、30 秒窗口及两条证据的引用和原件。两个批次都通过时验收命令退出 `0`。回放退出 `0` 表示成功输出裁决，采集失败、缺档或其他验收检查失败时，验收命令退出 `1`。
+
+故障回归各运行一个标记关闭批次，输入标明 `synthetic: true`，批次目录带 `test-` 前缀。
+
+```powershell
+py -3 scripts/verify_replay.py --fault-test http
+py -3 scripts/verify_replay.py --fault-test nuclei
+```
+
+HTTP 用例在保存响应原件后抛出异常。Nuclei 用例由测试替身写入两条输出流后触发超时。两条命令预期退出 `1`。控制台的 `Fault regression ... PASS` 和摘要中的 `fault_regression.passed` 表示失败原因与原件均已保存，另一来源的证据仍可采纳，且回放排除了失败来源并裁决为 `INSUFFICIENT_EVIDENCE / evidence_excluded`。
+
+## P4 威胁场景离线报告
+
+`configs/demo-threat-model.json` 定义了演示服务、回环 `GET /debug` 入口及调试内容暴露场景。场景配置选择 `web-debug-not-exposed`，归档记录提供实际端口及批次。命令先校验模型关联和各归档记录的入口，再调用离线回放。JSON 报告保留原裁决，并为每条证据补充归档路径和 SHA-256。使用仓库里的合成样本可以直接运行。
+
+```powershell
+go run ./cmd/verax-threat-report -model configs/demo-threat-model.json -scenario debug-content-exposure -input testdata/replay/confirmed.json
+```
+
+历史实测归档的报告命令、证据核对与拒绝用例见 [P4 验收记录](docs/verification/p4/README.md)。
+
+## P5 威胁场景驱动本地核查
+
+`verax-threat-run` 从双场景模型与规则配置生成观测计划。`plan` 只输出计划，`execute` 顺序运行计划中的回环观测并保存原件和 SQLite 运行记录。调试场景执行两路独立 HTTP 观测，端口场景执行一次本批实验 TCP 端口观测。命令、任务 ID、SQLite 查询和原件见 [P5 实跑验收](docs/verification/p5/README.md)。
+
+```powershell
+go run ./cmd/verax-threat-run -mode plan -scenario debug-content-exposure
+go run ./cmd/verax-threat-run -mode execute -scenario unexpected-tcp-port-open
+```
+
+`report` 按任务 ID 查询已保存的结论；`replay` 只读核对 SQLite 中关联的步骤原件，再离线计算 HTTP 或 TCP 裁决，输出历史结论与重判是否一致。重判不启动演示实例，不调用采集工具，也不修改数据库或原件。可用 `-db` 指定 P5 SQLite 文件。
+
+```powershell
+go run ./cmd/verax-threat-run -mode report -task p5-bdnhvxpi7ueuawwdtlz6j6sxo4
+go run ./cmd/verax-threat-run -mode replay -task p5-bdnhvxpi7ueuawwdtlz6j6sxo4
+go run ./cmd/verax-threat-run -mode replay -task p5-uspniroxvucalscypzidm2syyk
+```
+
+新批次用 `decision.provenance` 分别记录本地演示环境、证据来源和故障模式。旧批次保留原有字段，重判将其证据来源标为 `legacy_unspecified`。P4 的 `verax-replay` 仍用于原有 Nuclei 与 HTTP 归档。
+
+用 `list` 从现有 P5 SQLite 只读查询最近任务。默认返回 20 条，`-limit` 可设为 1 到 100。列表按开始时间倒序，包含任务 ID、场景、规则、执行状态及已有裁决。用列表里的任务 ID 可继续查看 `report`。
+
+```powershell
+go run ./cmd/verax-threat-run -mode list -limit 10
+```
+
+## P6 本地离线复核任务
+
+从项目根目录运行以下命令。`submit` 用 `-db` 选择 P5 库，默认是 `.runtime/acceptance/p5/p5.sqlite`。同一队列的四个操作使用相同的 `-review-db`，默认是 `.runtime/acceptance/p6/p6.sqlite`。以下示例创建一份空队列。P5 库和原件只读，P5 归档中的相对路径按 worker 的工作目录解析。
+
+```powershell
+$p5 = '.runtime/acceptance/p5/p5.sqlite'
+$p6 = '.runtime/acceptance/p6/review-demo-' + [Guid]::NewGuid().ToString('N') + '.sqlite'
+$sourceId = 'p5-bdnhvxpi7ueuawwdtlz6j6sxo4'
+
+$queued = go run ./cmd/verax-threat-run -mode submit -db $p5 -review-db $p6 -task $sourceId | ConvertFrom-Json
+go run ./cmd/verax-threat-run -mode status -review-db $p6 -task $queued.task_id
+go run ./cmd/verax-threat-run -mode run-next -review-db $p6
+go run ./cmd/verax-threat-run -mode status -review-db $p6 -task $queued.task_id
+
+$pending = go run ./cmd/verax-threat-run -mode submit -db $p5 -review-db $p6 -task $sourceId | ConvertFrom-Json
+go run ./cmd/verax-threat-run -mode cancel -review-db $p6 -task $pending.task_id
+```
+
+`submit` 接受已结束的 P5 任务（`completed`、`partial` 或 `failed`），每次提交返回新的复核 `task_id`。数据库中的 `source_database` 保存 P5 库的绝对路径，`source_task_id` 保存原任务 ID。用复核 ID 执行 `status` 可查看当前状态、已发生的 UTC 时间戳 `queued_at`、`started_at`、`finished_at` 和已有的 `result` 或 `error`。`status` 成功读到记录时退出 `0`，即使该任务状态是 `failed`。
+
+| 状态 | 进入条件 |
+| --- | --- |
+| `queued` | 提交通过校验，等待领取 |
+| `running` | `run-next` 通过 SQLite 条件更新领取一条等待任务 |
+| `completed` | P5 的 `Recompute` 成功，`result` 保留同一份重判结构，含 `stored_outcome`、`matches_stored`、`decision`、`verified_originals`。`decision.outcome` 可以是 `INSUFFICIENT_EVIDENCE` |
+| `failed` | 读取或重判失败，`error` 保留缺失原件、哈希不符或关联校验失败等原因 |
+| `canceled` | 等待中或运行中的复核任务被取消 |
+
+`run-next` 每次处理队列最早提交的一条等待任务，输出最终记录。空队列输出 JSON `null` 并退出 `0`。复核失败时，仍向 stdout 输出已保存的 `failed` 记录，诊断写入 stderr，退出 `1`。
+
+`cancel` 的状态更新提交后即生效。已取消的排队任务不可领取。worker 可能继续完成进行中的原件校验，结果只会写入仍处于 `running` 的记录。如果完成或失败先落库，后续取消返回错误。重复取消 `canceled` 任务返回现有记录。
+
+进程在终态保存前退出时，任务可能保留 `running`。用 `status` 查看 `worker_pid` 和 `started_at`，结合系统中的进程名和启动时间确认该次 worker 是否还在运行。PID 可能被系统复用。确认退出后，可用 `cancel` 关闭遗留记录，再提交同一个 P5 任务生成新的复核 ID。队列只领取 `queued` 任务。
+
+### P6 只读 Web 历史
+
+从项目根目录启动 Web 入口。`-review-db` 选择一份已存在的 P6 库。示例使用本工作区的验收库，也可以传入上节提交任务时使用的库。省略该参数时使用 `.runtime/acceptance/p6/p6.sqlite`。`-listen` 可指定其他回环 IP 和端口，默认是 `127.0.0.1:8766`。
+
+```powershell
+$p6 = '.runtime/acceptance/p6/verification-0a0e2ab0a3b343538305df3ee8733d8b/run-_aqlt73u/review.sqlite'
+go run ./cmd/verax-threat-review-web -review-db $p6
+```
+
+打开 [离线复核历史](http://127.0.0.1:8766/)。列表按提交时间和复核 ID 倒序排列，默认每页 20 条，可通过 `/?page=1&limit=20` 指定页码和每页数量，上限为 100。点击复核 ID 打开 `/review?id=<复核ID>`，可查看时间、状态、已保存的原裁决和重判裁决、一致性、理由及失败诊断。一致性区分一致、不一致和暂无结果。证据引用显示证据 ID、文件名、SHA-256 和 JSON Pointer。
+
+Web 仅从 `p6_reviews` 读取已保存的记录和结果。页面隐藏本机路径，证据文件名作为文本呈现。库不存在或类型错误时，启动命令报错。用 `Ctrl+C` 停止 Web 进程。
+
+示例库同目录的 `summary.json` 记录了正常重判、缺证裁决、不一致对照、失败和取消的复核 ID。浏览对应详情，用 CLI 核对状态、裁决及证据引用。打开 `/?page=2&limit=3` 检查分页，再用不存在的复核 ID 检查 404 页面。
+
+```powershell
+$reviewId = 'p6-tneau2ncnzag6fsxdjkszx7fge'
+go run ./cmd/verax-threat-run -mode status -review-db $p6 -task $reviewId
+go test -count=1 ./internal/threatreview ./internal/threatreviewweb ./cmd/verax-threat-run
+go vet ./...
+```
+
+在 Web 查询前后用 `Get-FileHash -Algorithm SHA256` 核对该 P6 库、P5 源库和归档文件的哈希。对照 CLI 时，Web 只展示引用中的文件名，CLI 中的完整路径仍可用于在本机找到原件。
+
+## 模块边界
+
+| 模块 | 职责及独立使用方式 |
+| --- | --- |
+| `internal/model` | 公共 Struct 和状态类型，不依赖业务模块 |
+| `internal/executor` | `ToolExecutor` 接口及进程执行实现；不解析工具输出 |
+| `internal/scanner` | Nmap/Nuclei 适配；解析函数可直接输入 XML/JSONL；执行器可以替换 |
+| `internal/rules` | JSON 加载、验证及资产类型映射；不调用工具或数据库 |
+| `internal/check` | `Evaluate` 纯函数，输入规则和事实，输出核查结论 |
+| `internal/repository` | `Repository` 接口及 SQLite 实现；可连接临时数据库独立使用 |
+| `internal/app` | 主流程；扫描器、Repository 均通过接口注入 |
+| `cmd/veraxcore` | 参数、依赖组装、结果展示 |
+| `cmd/demo` | 独立的本地演示服务 |
+| `cmd/verax-replay` | 读取本地存档并输出演示核查项的离线裁决 |
+| `cmd/verax-threat-report` | 将威胁模型与归档路径传给报告包，再输出 JSON |
+| `internal/threatreport` | 校验威胁模型与归档入口，复用回放裁决，生成带原始证据引用的报告 |
+| `cmd/verax-threat-run` | 生成 P5 计划、运行内置场景、查询或离线重判 P5 任务、操作 P6 复核队列 |
+| `internal/threatrun` | 验证模型与规则关联、调度固定观测、保存 P5 运行记录与原件并支持只读重判 |
+| `internal/threatreview` | 保存 P6 任务与重判结果，提供队列操作和只读历史查询 |
+| `cmd/verax-threat-review-web`、`internal/threatreviewweb` | 通过回环 HTTP 浏览 P6 历史和已保存的复核详情 |
+
+模块之间传递明确的 Struct。规则模块负责加载规则，判定模块执行纯函数。原顺序核查通过 `internal/repository` 写入数据，P5 通过 `internal/threatrun` 管理演示数据库。`ToolExecutor` 可替换为其他执行后端；未来 SDK 接入也可直接替换主流程注入的扫描器。
+
+## 持久化与运行目录
+
+SQLite 包含 `runs`、`tool_runs`、`port_facts`、`findings`、`check_results` 五张表。一次任务通过单个事务保存。工具原始输出和错误作为证据保留，同时将端口、命中和结论分表保存。业务逻辑使用结构化事实。
+
+Nuclei 子进程使用 `.runtime/nuclei` 下独立的配置、缓存与用户目录，默认关闭自动更新检查及外部交互式检测，仅选择规则文件列出的本地模板、标签和模板 ID。运行目录和数据库均已加入 Git 忽略。
+
+## 验证两条初始规则
+
+在项目根目录运行自动化测试和静态检查。CLI 测试让子进程返回固定的 XML 和 JSONL，经实际入口、解析器和 SQLite 验证退出码与保存结果。它也覆盖端口关闭、过滤、工具超时和不完整输出。
+
+```powershell
+go test -count=1 ./...
+go vet ./...
+```
+
+在 Windows 上使用 Python 3 运行本机验收。脚本使用标准库，并从 PATH 调用 Go、Nmap 和 Nuclei。
+
+```powershell
+py -3 scripts/verify_local.py
+```
+
+脚本重新构建两个命令，在回环地址启动项目自带的演示服务，分别核对调试页面关闭、开启和服务停止后的结果。TCP 3306 的预期依据独立连接观察；本机已有监听时，端口规则预期为“不符合”。开启调试页面时若 3306 空闲，由演示进程临时监听。端口被过滤时，核查结论为“无法判定”。
+
+每次验收创建独立的 `.runtime/acceptance/run-*` 目录。脚本逐次核对 CLI 退出码、JSON 和 SQLite 中的工具输出、端口事实、页面命中及核查结论。脚本退出 0 表示这些断言全部通过。[2026-11-20 验收记录](docs/verification/2026-11-20.md)

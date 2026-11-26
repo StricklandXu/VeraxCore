@@ -1,0 +1,59 @@
+{
+  "synthetic": true,
+  "records": [
+    {
+      "source": "nuclei",
+      "evidence_id": "confirmed-nuclei",
+      "raw_ref": "#/records/0/nuclei",
+      "rule_id": "web-debug-not-exposed",
+      "batch_id": "synthetic-confirmed",
+      "endpoint": {
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 8080,
+        "method": "GET",
+        "path": "/debug"
+      },
+      "observed_at": "2026-11-22T09:00:00+08:00",
+      "nuclei": {
+        "plan": {
+          "template_id": "veraxcore-debug-exposure",
+          "template_path": "templates/demo-debug.yaml",
+          "endpoint": {
+            "scheme": "http",
+            "host": "127.0.0.1",
+            "port": 8080,
+            "method": "GET",
+            "path": "/debug"
+          }
+        },
+        "execution_status": "success",
+        "exit_code": 0,
+        "stdout": "{\"template-id\":\"veraxcore-debug-exposure\",\"matched-at\":\"http://127.0.0.1:8080/debug\"}\n",
+        "stderr": "{\"errors\":\"0\",\"requests\":\"1\",\"templates\":\"1\",\"total\":\"1\"}\n"
+      }
+    },
+    {
+      "source": "http",
+      "evidence_id": "confirmed-http",
+      "raw_ref": "#/records/1/http",
+      "rule_id": "web-debug-not-exposed",
+      "batch_id": "synthetic-confirmed",
+      "endpoint": {
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 8080,
+        "method": "GET",
+        "path": "/debug"
+      },
+      "observed_at": "2026-11-22T09:00:12+08:00",
+      "http": {
+        "execution_status": "success",
+        "status_code": 200,
+        "body": "VERAXCORE_DEMO_DEBUG_ENABLED\n",
+        "body_complete": true,
+        "redirected": false
+      }
+    }
+  ]
+}

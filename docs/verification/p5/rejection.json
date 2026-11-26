@@ -1,0 +1,20 @@
+{
+  "argv": [
+    ".runtime\\acceptance\\p5\\verax-threat-run.exe",
+    "-mode",
+    "execute",
+    "-model",
+    ".runtime/acceptance/p5/rejection-q_zlip02/model-no-candidate.json",
+    "-scenario",
+    "debug-content-exposure",
+    "-db",
+    ".runtime/acceptance/p5/rejection-q_zlip02/rejected.sqlite",
+    "-archives",
+    ".runtime/acceptance/p5/rejection-q_zlip02/rejected-evidence"
+  ],
+  "exit_code": 1,
+  "stdout_bytes": 0,
+  "stderr": "error: scenario \"debug-content-exposure\" has no associated candidate rules",
+  "db_created": false,
+  "archive_directory_created": false
+}

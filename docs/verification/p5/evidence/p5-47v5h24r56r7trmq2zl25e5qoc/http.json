@@ -1,0 +1,31 @@
+{
+  "batch_id": "p5-47v5h24r56r7trmq2zl25e5qoc",
+  "source": "http",
+  "endpoint": {
+    "scheme": "http",
+    "host": "127.0.0.1",
+    "port": 42846,
+    "method": "GET",
+    "path": "/debug"
+  },
+  "observed_at": "2026-11-26T08:05:33.2861022Z",
+  "peer": "127.0.0.1:42846",
+  "headers": {
+    "Content-Length": [
+      "29"
+    ],
+    "Content-Type": [
+      "text/plain; charset=utf-8"
+    ],
+    "Date": [
+      "Thu, 26 Nov 2026 08:05:33 GMT"
+    ]
+  },
+  "http": {
+    "execution_status": "success",
+    "status_code": 200,
+    "body": "VERAXCORE_DEMO_DEBUG_ENABLED\n",
+    "body_complete": true,
+    "redirected": false
+  }
+}

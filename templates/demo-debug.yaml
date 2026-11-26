@@ -1,0 +1,23 @@
+id: veraxcore-debug-exposure
+
+info:
+  name: VeraxCore Demo Debug Exposure
+  author: veraxcore
+  severity: info
+  description: Checks a harmless marker on the local demonstration service.
+  tags: veraxcore-demo,exposure
+
+http:
+  - method: GET
+    path:
+      - "{{RootURL}}/debug"
+    redirects: false
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      - type: word
+        part: body
+        words:
+          - "VERAXCORE_DEMO_DEBUG_ENABLED"

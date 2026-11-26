@@ -1,0 +1,200 @@
+{{define "head"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/styles.css">
+{{end}}
+
+{{define "header"}}
+<a class="skip-link" href="#main-content">跳转到正文</a>
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="brand" href="/" aria-label="VeraxCore 离线复核历史">
+      <span class="wordmark">VeraxCore</span>
+      <span class="product">离线复核</span>
+    </a>
+    <span class="local-label">本地只读</span>
+  </div>
+</header>
+{{end}}
+
+{{define "history"}}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <title>离线复核历史 · VeraxCore</title>
+  {{template "head"}}
+</head>
+<body>
+  {{template "header"}}
+  <main id="main-content" class="shell">
+    <div class="page-heading">
+      <h1>离线复核历史</h1>
+      <p>浏览已保存的任务状态、重判结果和证据引用。</p>
+    </div>
+    <section class="panel" aria-labelledby="history-heading">
+      <div class="panel-header">
+        <h2 id="history-heading">复核任务</h2>
+        <p class="muted">按提交时间倒序 <span aria-hidden="true">·</span> UTC</p>
+      </div>
+      {{if .Rows}}
+      <table class="records history-table" role="table" aria-labelledby="history-heading">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">复核 ID</th>
+            <th scope="col" role="columnheader">源 P5 任务 ID</th>
+            <th scope="col" role="columnheader">任务状态</th>
+            <th scope="col" role="columnheader">时间</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+        {{range .Rows}}
+          <tr role="row">
+            <td role="cell" data-label="复核 ID">{{if .DetailURL}}<a class="id-link" href="{{.DetailURL}}"><code>{{.ID}}</code></a>{{else}}<code>{{.ID}}</code>{{end}}</td>
+            <td role="cell" data-label="源 P5 任务 ID"><code>{{.SourceID}}</code></td>
+            <td role="cell" data-label="任务状态"><span class="status {{.StatusClass}}">{{.Status}}</span></td>
+            <td role="cell" data-label="时间">
+              <dl class="row-times">
+                <dt>提交</dt><dd><time datetime="{{.QueuedAt}}">{{.QueuedAt}}</time></dd>
+                {{if .StartedAt}}<dt>领取</dt><dd><time datetime="{{.StartedAt}}">{{.StartedAt}}</time></dd>{{end}}
+                {{if .FinishedAt}}<dt>结束</dt><dd><time datetime="{{.FinishedAt}}">{{.FinishedAt}}</time></dd>{{end}}
+              </dl>
+            </td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+      {{else}}
+      <div class="empty">
+        {{if eq .Page 1}}<p>暂无复核任务</p>{{else}}<p>本页没有复核任务</p>{{end}}
+      </div>
+      {{end}}
+      <nav class="pagination" aria-label="复核历史分页">
+        <p>第 <strong>{{.Page}}</strong> 页 <span class="page-count"><span aria-hidden="true">·</span> 本页 {{len .Rows}} 条</span></p>
+        <div class="pagination-links">
+          {{if .PrevURL}}<a class="button" href="{{.PrevURL}}" rel="prev">上一页</a>{{else}}<span class="button is-disabled" aria-disabled="true">上一页</span>{{end}}
+          {{if .NextURL}}<a class="button" href="{{.NextURL}}" rel="next">下一页</a>{{else}}<span class="button is-disabled" aria-disabled="true">下一页</span>{{end}}
+        </div>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>
+{{end}}
+
+{{define "detail"}}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <title>复核任务详情 · VeraxCore</title>
+  {{template "head"}}
+</head>
+<body>
+  {{template "header"}}
+  <main id="main-content" class="shell">
+    <nav class="breadcrumb" aria-label="页面导航"><a href="/">复核历史</a><span aria-hidden="true">/</span><span aria-current="page">任务详情</span></nav>
+    <div class="page-heading detail-heading">
+      <div>
+        <h1>复核任务详情</h1>
+        <p class="detail-id"><code>{{.ID}}</code></p>
+      </div>
+      <span class="status {{.StatusClass}}">{{.Status}}</span>
+    </div>
+    <section class="panel" aria-labelledby="record-heading">
+      <div class="panel-header">
+        <h2 id="record-heading">任务记录</h2>
+        <p class="muted">UTC</p>
+      </div>
+      <dl class="record-facts">
+        <div><dt>源 P5 任务 ID</dt><dd><code>{{.SourceID}}</code></dd></div>
+        <div><dt>提交时间</dt><dd><time datetime="{{.QueuedAt}}">{{.QueuedAt}}</time></dd></div>
+        <div><dt>领取时间</dt><dd>{{if .StartedAt}}<time datetime="{{.StartedAt}}">{{.StartedAt}}</time>{{else}}<span class="muted">未领取</span>{{end}}</dd></div>
+        <div><dt>结束时间</dt><dd>{{if .FinishedAt}}<time datetime="{{.FinishedAt}}">{{.FinishedAt}}</time>{{else}}<span class="muted">未结束</span>{{end}}</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="result-heading">
+      <div class="panel-header"><h2 id="result-heading">裁决对照</h2></div>
+      {{if .Result}}
+      <div class="result-body">
+        <dl class="verdicts">
+          <div class="verdict"><dt>已保存的历史裁决</dt><dd><code>{{.Result.StoredOutcome}}</code></dd></div>
+          <div class="verdict recomputed"><dt>重判裁决</dt><dd><code>{{.Result.Outcome}}</code></dd></div>
+        </dl>
+        <div class="comparison">
+          <span class="match {{.Result.MatchClass}}">{{.Result.MatchLabel}}</span>
+          <code>matches_stored = {{.Result.MatchesStored}}</code>
+        </div>
+        {{if or .Result.Reason .Result.ReasonCode .Result.Expected .Result.Observed}}
+        <dl class="result-reasons">
+          {{if .Result.Reason}}<dt>重判理由</dt><dd>{{.Result.Reason}}</dd>{{end}}
+          {{if .Result.ReasonCode}}<dt>理由代码</dt><dd><code>{{.Result.ReasonCode}}</code></dd>{{end}}
+          {{if .Result.Expected}}<dt>预期值</dt><dd>{{.Result.Expected}}</dd>{{end}}
+          {{if .Result.Observed}}<dt>观测值</dt><dd>{{.Result.Observed}}</dd>{{end}}
+        </dl>
+        {{end}}
+      </div>
+      {{else}}
+      <div class="empty detail-empty"><p>暂无结果</p></div>
+      {{end}}
+    </section>
+
+    {{if .Error}}
+    <section class="panel diagnostic" aria-labelledby="diagnostic-heading">
+      <div class="panel-header"><h2 id="diagnostic-heading">失败诊断</h2></div>
+      <p class="diagnostic-text">{{.Error}}</p>
+    </section>
+    {{end}}
+
+    {{if .Result}}
+    <section class="panel" aria-labelledby="evidence-heading">
+      <div class="panel-header"><h2 id="evidence-heading">证据引用</h2><p class="muted">{{len .Result.Evidence}} 条</p></div>
+      {{if .Result.Evidence}}
+      <table class="records evidence-table" role="table" aria-labelledby="evidence-heading">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">证据 ID</th>
+            <th scope="col" role="columnheader">文件名</th>
+            <th scope="col" role="columnheader">SHA-256</th>
+            <th scope="col" role="columnheader">JSON Pointer</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+        {{range .Result.Evidence}}
+          <tr role="row">
+            <td role="cell" data-label="证据 ID"><code>{{.ID}}</code></td>
+            <td role="cell" data-label="文件名"><code>{{.Filename}}</code></td>
+            <td role="cell" data-label="SHA-256" class="digest"><code>{{.SHA256}}</code></td>
+            <td role="cell" data-label="JSON Pointer"><code>{{.Pointer}}</code></td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+      {{else}}
+      <div class="empty detail-empty"><p>暂无证据引用</p></div>
+      {{end}}
+    </section>
+    {{end}}
+  </main>
+</body>
+</html>
+{{end}}
+
+{{define "error"}}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <title>{{.Title}} · VeraxCore</title>
+  {{template "head"}}
+</head>
+<body>
+  {{template "header"}}
+  <main id="main-content" class="shell">
+    <div class="page-heading">
+      <h1>{{.Title}}</h1>
+      <p>{{.Message}}</p>
+    </div>
+    <a class="button" href="/">返回复核历史</a>
+  </main>
+</body>
+</html>
+{{end}}
