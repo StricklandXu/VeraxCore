@@ -386,6 +386,41 @@ docker stop $p7WebContainer
 
 将 Windows 宿主生成的 P5 输入直接只读挂载到 Linux 容器并新建队列，P7 对照同样达到 60/60，22 个输入文件的哈希一致。本机可用 `docker tag veraxcore:p7-verified veraxcore:p7` 复用此次验收镜像执行上面的容器命令。
 
+### P7 收口：STRIDE 与 ATT&CK 联合筛选
+
+在基线 `4a3da7d`，STRIDE 属于场景说明，规则没有对应分类字段。ATT&CK 会对已映射场景筛选具有共同技术 ID 的规则。现在离线规划先校验显式候选关联、入口和证据要求，再分别评估 STRIDE 和 ATT&CK，并在 `candidates` 中输出每项的判定和两项理由。通过条件的首个候选为 `selected`，其余为 `eligible`。全部排除时，错误列出各候选的理由。
+
+双方声明 STRIDE 分类时，类别需相同且有依据。已分类场景会排除显式 `stride` 缺少类别或依据的规则。未分类场景或完全省略 `rule.stride` 的旧规则会跳过这一项，报告会标明跳过。场景 ATT&CK 为 `unmapped` 时仅跳过 ATT&CK。对已映射场景，规则须有至少一个共同技术 ID，映射和技术依据须通过配置校验。现有两个 `unmapped` 样例继续分别选择 `web-debug-not-exposed` 和 `demo-reserved-tcp-port-closed`，观测计划的步骤一致。
+
+从项目根目录运行以下离线验收。`T9001` 和 `T9002` 是合成测试标签，候选的 STRIDE 和 ATT&CK 关联均为合成数据，适用范围为筛选逻辑验证。测试检查固定的规则、入口和证据要求，在四个场景逐条核对 24 个候选判定的两项理由。
+
+```powershell
+go test -count=1 -v ./internal/threatrun -run 'TestBuildPlan(JointScreening|ReportsExcludedCandidateReasons|RejectsMissingTechniqueBasis|UsesModelLinks)'
+go run ./cmd/verax-threat-run -mode plan -scenario synthetic-baseline `
+  -model testdata/p7/synthetic-screening-model.json -rules testdata/p7/synthetic-screening-rules.json
+```
+
+| 固定规则的对照场景 | 首选 | 其余保留 | 淘汰 |
+| --- | --- | --- | --- |
+| `synthetic-baseline`，`Information Disclosure` 和 `T9001` | `both` | `legacy-no-stride` | `stride-only`、`attack-only`、`unmapped`、`missing-stride-basis` |
+| `synthetic-change-stride`，只改为 `Tampering` | `attack-only` | `legacy-no-stride` | `both`、`stride-only`、`unmapped`、`missing-stride-basis` |
+| `synthetic-change-attack`，只改为 `T9002` | `stride-only` | 无 | `both`、`attack-only`、`unmapped`、`missing-stride-basis`、`legacy-no-stride` |
+| `synthetic-attack-unmapped`，只跳过 ATT&CK | `both` | `stride-only`、`unmapped`、`legacy-no-stride` | `attack-only`、`missing-stride-basis` |
+
+基准场景中，`stride-only` 没有共同技术，`attack-only` 类别不同，`unmapped` 规则没有技术映射，`missing-stride-basis` 缺少分类依据。`legacy-no-stride` 通过 ATT&CK，理由明确指出 STRIDE 跳过。对照另验证全部排除时的逐条诊断，以及技术依据缺失时的配置校验错误。
+
+2026-11-27 的收口回归中，以上四个对照、两个原 P5 计划、`go test -count=1 ./...` 和 `go vet ./...` 均通过。用 `testdata/p7/acceptance.json` 复跑 P5 原六条归档各 10 轮，60/60 一致。两条缺证样本的 20 次复核均为 `completed / INSUFFICIENT_EVIDENCE`，两份源库和 20 个归档文件的 SHA-256 与初始记录一致。逐条筛选和对照分别位于本地 `.runtime/acceptance/p7-close-20261126/model-results/summary.json` 与 `archived-p7-comparison.json`。
+
+### P7 收口：默认 Go 代理无缓存构建复验
+
+从 `4a3da7d` 的干净检出运行以下命令，沿用 Dockerfile 的 `GOPROXY=https://proxy.golang.org,direct` 和 `go.sum` 校验。本次实际使用 Docker Desktop 4.90.0、Docker 客户端和引擎 29.7.2、Go 1.26.1 `linux/amd64`。构建前独立确认 Go 基础镜像的 `/go/pkg/mod` 为空。构建未挂载模块缓存，并实际执行了 `RUN go mod download`。
+
+```powershell
+docker build --no-cache --progress=plain -t veraxcore:p7-default-20261126 .
+```
+
+2026-11-26 至 27 日的复验未通过。宿主在 330.982 秒时因等待超限终止构建客户端。构建日志随后在依赖步骤的 432.7 秒处记录 `modernc.org/sqlite@v1.54.0` 与 `modernc.org/libc@v1.74.1` 的 ZIP 读取都失败，错误为 `unexpected EOF`。默认路径本次未产出可验收镜像，新镜像的 P7 与只读 Web 冒烟仍待执行。日志和超时记录在本地 `.runtime/acceptance/p7-close-20261126/docker-default-build.log` 和 `docker-default-result.json`。
+
 ## 模块边界
 
 | 模块 | 职责及独立使用方式 |

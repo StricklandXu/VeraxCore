@@ -1,0 +1,82 @@
+{
+  "asset": {
+    "id": "synthetic-screening-asset",
+    "name": "Synthetic metadata-only screening fixture"
+  },
+  "entries": [
+    {
+      "id": "synthetic-entry",
+      "asset_id": "synthetic-screening-asset",
+      "host_scope": "loopback",
+      "scheme": "tcp",
+      "method": "OBSERVE",
+      "path": "reserved-port"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "synthetic-baseline",
+      "entry_id": "synthetic-entry",
+      "description": "Synthetic category and technique labels for offline screening.",
+      "access_precondition": "Static candidate metadata only.",
+      "expected_state": "Keep candidates matching the configured labels.",
+      "rationale": "Isolate each screening condition.",
+      "evidence_scope": "Synthetic labels establish no real-world mapping or observation.",
+      "stride": {"category": "Information Disclosure", "rationale": "Synthetic category assignment."},
+      "attack": {
+        "status": "mapped",
+        "rationale": "Synthetic association used by the control matrix.",
+        "techniques": [{"id": "T9001", "rationale": "Synthetic control label."}]
+      },
+      "candidate_rule_ids": ["both", "stride-only", "attack-only", "unmapped", "missing-stride-basis", "legacy-no-stride"],
+      "required_sources": ["tcp_listener"]
+    },
+    {
+      "id": "synthetic-change-stride",
+      "entry_id": "synthetic-entry",
+      "description": "Synthetic category and technique labels for offline screening.",
+      "access_precondition": "Static candidate metadata only.",
+      "expected_state": "Keep candidates matching the configured labels.",
+      "rationale": "Isolate each screening condition.",
+      "evidence_scope": "Synthetic labels establish no real-world mapping or observation.",
+      "stride": {"category": "Tampering", "rationale": "Synthetic category assignment."},
+      "attack": {
+        "status": "mapped",
+        "rationale": "Synthetic association used by the control matrix.",
+        "techniques": [{"id": "T9001", "rationale": "Synthetic control label."}]
+      },
+      "candidate_rule_ids": ["both", "stride-only", "attack-only", "unmapped", "missing-stride-basis", "legacy-no-stride"],
+      "required_sources": ["tcp_listener"]
+    },
+    {
+      "id": "synthetic-change-attack",
+      "entry_id": "synthetic-entry",
+      "description": "Synthetic category and technique labels for offline screening.",
+      "access_precondition": "Static candidate metadata only.",
+      "expected_state": "Keep candidates matching the configured labels.",
+      "rationale": "Isolate each screening condition.",
+      "evidence_scope": "Synthetic labels establish no real-world mapping or observation.",
+      "stride": {"category": "Information Disclosure", "rationale": "Synthetic category assignment."},
+      "attack": {
+        "status": "mapped",
+        "rationale": "Synthetic association used by the control matrix.",
+        "techniques": [{"id": "T9002", "rationale": "Synthetic control label."}]
+      },
+      "candidate_rule_ids": ["both", "stride-only", "attack-only", "unmapped", "missing-stride-basis", "legacy-no-stride"],
+      "required_sources": ["tcp_listener"]
+    },
+    {
+      "id": "synthetic-attack-unmapped",
+      "entry_id": "synthetic-entry",
+      "description": "Synthetic category and technique labels for offline screening.",
+      "access_precondition": "Static candidate metadata only.",
+      "expected_state": "Keep candidates matching the configured labels.",
+      "rationale": "Isolate each screening condition.",
+      "evidence_scope": "Synthetic labels establish no real-world mapping or observation.",
+      "stride": {"category": "Information Disclosure", "rationale": "Synthetic category assignment."},
+      "attack": {"status": "unmapped", "rationale": "Synthetic control with no technique association."},
+      "candidate_rule_ids": ["both", "stride-only", "attack-only", "unmapped", "missing-stride-basis", "legacy-no-stride"],
+      "required_sources": ["tcp_listener"]
+    }
+  ]
+}

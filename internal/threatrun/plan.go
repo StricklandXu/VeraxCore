@@ -64,11 +64,12 @@ type Technique struct {
 }
 
 type Rule struct {
-	ID      string        `json:"id"`
-	Name    string        `json:"name"`
-	Kind    string        `json:"kind"`
-	Fixture string        `json:"fixture"`
-	ATTACK  ATTACKMapping `json:"attack"`
+	ID      string          `json:"id"`
+	Name    string          `json:"name"`
+	Kind    string          `json:"kind"`
+	Fixture string          `json:"fixture"`
+	STRIDE  *Classification `json:"stride,omitempty"`
+	ATTACK  ATTACKMapping   `json:"attack"`
 }
 
 type Candidate struct {
@@ -125,7 +126,10 @@ func BuildPlan(modelPath, rulesPath, scenarioID string) (Plan, error) {
 		if err != nil {
 			return Plan{}, err
 		}
-		match, rationale := scenario.ATTACK.match(rule.ATTACK)
+		strideMatch, strideReason := scenario.STRIDE.match(rule.STRIDE)
+		attackMatch, attackReason := scenario.ATTACK.match(rule.ATTACK)
+		match := strideMatch && attackMatch
+		rationale := "规则与场景显式关联，入口和证据匹配。" + strideReason + attackReason
 		candidate := Candidate{Rule: rule, Decision: "excluded", Reason: rationale}
 		if match && plan.Rule.ID == "" {
 			candidate.Decision = "selected"
@@ -138,7 +142,12 @@ func BuildPlan(modelPath, rulesPath, scenarioID string) (Plan, error) {
 		plan.Candidates = append(plan.Candidates, candidate)
 	}
 	if plan.Rule.ID == "" {
-		return Plan{}, fmt.Errorf("scenario %q has no applicable rule after ATT&CK filtering", scenarioID)
+		reasons := make([]string, 0, len(plan.Candidates))
+		for _, candidate := range plan.Candidates {
+			reasons = append(reasons, fmt.Sprintf("%s: %s", candidate.Rule.ID, candidate.Reason))
+		}
+		return Plan{}, fmt.Errorf("scenario %q has no applicable rule after STRIDE and ATT&CK filtering: %s",
+			scenarioID, strings.Join(reasons, " "))
 	}
 	return plan, nil
 }
@@ -248,6 +257,22 @@ func (rule Rule) observations(entry threatreport.Entry, requiredSources []string
 
 var techniqueID = regexp.MustCompile(`^T[0-9]{4}(\.[0-9]{3})?$`)
 
+func (classification Classification) match(rule *Classification) (bool, string) {
+	category := strings.TrimSpace(classification.Category)
+	switch {
+	case category == "":
+		return true, "场景尚无 STRIDE 分类，跳过 STRIDE 筛选。"
+	case rule == nil:
+		return true, "旧规则未声明 STRIDE 分类，跳过 STRIDE 筛选。"
+	case strings.TrimSpace(rule.Category) == "" || strings.TrimSpace(rule.Rationale) == "":
+		return false, "规则缺少有依据的 STRIDE 分类。"
+	case strings.TrimSpace(rule.Category) != category:
+		return false, fmt.Sprintf("STRIDE 类别不同，场景为 %s，规则为 %s。", category, strings.TrimSpace(rule.Category))
+	default:
+		return true, fmt.Sprintf("规则与场景共同归类为 STRIDE %s，双方均有分类依据。", category)
+	}
+}
+
 func (mapping ATTACKMapping) validate() error {
 	if strings.TrimSpace(mapping.Rationale) == "" {
 		return fmt.Errorf("ATT&CK mapping requires a rationale")
@@ -276,12 +301,15 @@ func (mapping ATTACKMapping) validate() error {
 
 func (mapping ATTACKMapping) match(rule ATTACKMapping) (bool, string) {
 	if mapping.Status == "unmapped" {
-		return true, "场景的 ATT&CK 状态为未映射，使用场景显式关联且入口和证据匹配的规则。"
+		return true, "场景的 ATT&CK 状态为未映射，跳过 ATT&CK 筛选。"
+	}
+	if rule.Status == "unmapped" {
+		return false, "场景要求共同的 ATT&CK 技术关联，规则未映射。"
 	}
 	for _, scenarioTechnique := range mapping.Techniques {
 		for _, ruleTechnique := range rule.Techniques {
 			if scenarioTechnique.ID == ruleTechnique.ID {
-				return true, fmt.Sprintf("规则与场景显式关联，入口和证据匹配，并共同关联 ATT&CK %s。", scenarioTechnique.ID)
+				return true, fmt.Sprintf("规则与场景共同关联 ATT&CK %s，双方均有技术依据。", scenarioTechnique.ID)
 			}
 		}
 	}

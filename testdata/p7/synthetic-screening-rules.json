@@ -1,0 +1,71 @@
+{
+  "rules": [
+    {
+      "id": "both",
+      "name": "Synthetic candidate matching both baseline conditions",
+      "kind": "port_closed",
+      "fixture": "demo-reserved-tcp",
+      "stride": {"category": "Information Disclosure", "rationale": "Synthetic category assignment."},
+      "attack": {
+        "status": "mapped",
+        "rationale": "Synthetic association used by the control matrix.",
+        "techniques": [{"id": "T9001", "rationale": "Synthetic control label."}]
+      }
+    },
+    {
+      "id": "stride-only",
+      "name": "Synthetic candidate matching only baseline STRIDE",
+      "kind": "port_closed",
+      "fixture": "demo-reserved-tcp",
+      "stride": {"category": "Information Disclosure", "rationale": "Synthetic category assignment."},
+      "attack": {
+        "status": "mapped",
+        "rationale": "Synthetic association used by the control matrix.",
+        "techniques": [{"id": "T9002", "rationale": "Synthetic control label."}]
+      }
+    },
+    {
+      "id": "attack-only",
+      "name": "Synthetic candidate matching only baseline ATT&CK",
+      "kind": "port_closed",
+      "fixture": "demo-reserved-tcp",
+      "stride": {"category": "Tampering", "rationale": "Synthetic category assignment."},
+      "attack": {
+        "status": "mapped",
+        "rationale": "Synthetic association used by the control matrix.",
+        "techniques": [{"id": "T9001", "rationale": "Synthetic control label."}]
+      }
+    },
+    {
+      "id": "unmapped",
+      "name": "Synthetic candidate with no technique association",
+      "kind": "port_closed",
+      "fixture": "demo-reserved-tcp",
+      "stride": {"category": "Information Disclosure", "rationale": "Synthetic category assignment."},
+      "attack": {"status": "unmapped", "rationale": "Synthetic control with no technique association."}
+    },
+    {
+      "id": "missing-stride-basis",
+      "name": "Synthetic candidate with a STRIDE label but missing rationale",
+      "kind": "port_closed",
+      "fixture": "demo-reserved-tcp",
+      "stride": {"category": "Information Disclosure"},
+      "attack": {
+        "status": "mapped",
+        "rationale": "Synthetic association used by the control matrix.",
+        "techniques": [{"id": "T9001", "rationale": "Synthetic control label."}]
+      }
+    },
+    {
+      "id": "legacy-no-stride",
+      "name": "Synthetic legacy candidate with no STRIDE metadata",
+      "kind": "port_closed",
+      "fixture": "demo-reserved-tcp",
+      "attack": {
+        "status": "mapped",
+        "rationale": "Synthetic association used by the control matrix.",
+        "techniques": [{"id": "T9001", "rationale": "Synthetic control label."}]
+      }
+    }
+  ]
+}
