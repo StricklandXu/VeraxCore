@@ -380,6 +380,8 @@ Web 仅挂载只读的 `review/`，`docker inspect` 应显示 `/work/review fals
 docker stop $p7WebContainer
 ```
 
+#### 此前容器验收（临时代理）
+
 2026-11-26 从干净检出完成构建和容器验收。环境使用 Docker Desktop 4.90.0，客户端与 Linux Engine 均为 29.7.2，容器为 Linux amd64、Go 1.26.1 和 Python 3.13.18。官方 Go 代理的一个模块归档下载停滞，实跑从已有公共依赖缓存提供临时只读模块代理，缺少的模块元数据由官方代理提供。Go 依照 `go.sum` 验证依赖。
 
 容器内六条 P5 记录和 P6 复核全部核对通过，P7 对照 60/60 一致。经容器验收和宿主 HTTP 核对，两份 P5 库和 20 个归档文件的 SHA-256 一致。实际 Web 端口仅发布到 `127.0.0.1:28693`，队列绑定挂载为只读。历史与六个详情返回 HTTP 200，共核对 10 条证据引用。POST 返回 HTTP 405，查询前后队列哈希一致。
@@ -413,13 +415,50 @@ go run ./cmd/verax-threat-run -mode plan -scenario synthetic-baseline `
 
 ### P7 收口：默认 Go 代理无缓存构建复验
 
+#### 前一提交 `4a3da7d`
+
 从 `4a3da7d` 的干净检出运行以下命令，沿用 Dockerfile 的 `GOPROXY=https://proxy.golang.org,direct` 和 `go.sum` 校验。本次实际使用 Docker Desktop 4.90.0、Docker 客户端和引擎 29.7.2、Go 1.26.1 `linux/amd64`。构建前独立确认 Go 基础镜像的 `/go/pkg/mod` 为空。构建未挂载模块缓存，并实际执行了 `RUN go mod download`。
 
 ```powershell
 docker build --no-cache --progress=plain -t veraxcore:p7-default-20261126 .
 ```
 
-2026-11-26 至 27 日的复验未通过。宿主在 330.982 秒时因等待超限终止构建客户端。构建日志随后在依赖步骤的 432.7 秒处记录 `modernc.org/sqlite@v1.54.0` 与 `modernc.org/libc@v1.74.1` 的 ZIP 读取都失败，错误为 `unexpected EOF`。默认路径本次未产出可验收镜像，新镜像的 P7 与只读 Web 冒烟仍待执行。日志和超时记录在本地 `.runtime/acceptance/p7-close-20261126/docker-default-build.log` 和 `docker-default-result.json`。
+2026-11-26 至 27 日的复验未通过。宿主在 330.982 秒时因等待超限终止构建客户端。构建日志随后在依赖步骤的 432.7 秒处记录 `modernc.org/sqlite@v1.54.0` 与 `modernc.org/libc@v1.74.1` 的 ZIP 读取都失败，错误为 `unexpected EOF`。该轮未产出可验收镜像。日志和超时记录在本地 `.runtime/acceptance/p7-close-20261126/docker-default-build.log` 和 `docker-default-result.json`。
+
+#### 2026-11-27 正式复验 `238502f`
+
+从 `238502ff5453f83224a281866a66c694fd38f393` 的独立干净检出执行一次构建，时限为 600 秒。Docker Desktop 为 4.90.0，客户端和 Linux Engine 为 29.7.2，构建阶段使用 Go 1.26.1 `linux/amd64`。构建前确认 Go 基础镜像的 `/go/pkg/mod` 为空。构建沿用 Dockerfile 默认的 `GOPROXY=https://proxy.golang.org,direct` 和提交内的 `go.sum`。
+
+```powershell
+docker build --no-cache --progress=plain -t veraxcore:p7-default-238502f .
+```
+
+构建通过，退出码为 `0`，总耗时 262.576 秒，其中 `RUN go mod download` 用时 234.5 秒。镜像 ID 为 `sha256:c0ecc7299eb0b03c2103680084ce5897c7074763516fb4fc2711ffdaa65fa51e`。构建时 Git 的目录所有权检查阻止 BuildKit 记录提交元数据。已独立核对同一检出的完整 SHA 和干净状态。
+
+新镜像使用 `testdata/p7/acceptance.json` 对原始六条公开离线归档各重跑 10 轮，60/60 一致，三种裁决各 20 次。两份 SQLite 源库与 20 个归档文件的 SHA-256 在运行前后都匹配原始清单。同一批归档生成的只读 Web 队列有六行历史，历史页和六个详情均返回 HTTP 200。正常详情为 `completed / CONFIRMED`，两条缺证详情均为 `completed / INSUFFICIENT_EVIDENCE`，其余两条为 `completed / non_compliant`。共核对 10 条证据引用，POST 返回 HTTP 405。队列以只读方式挂载，查询前后的 SHA-256 均为 `0e56bc9ff765806d9ea810c92a00bdf053c8c31cc76087c1564269f8f7c15f26`。
+
+本地验收目录为 `.runtime/acceptance/p7-default-238502f-20261127/`。其中 `docker-default-build.log` 是完整构建输出，`docker-default-result.json` 记录退出码和耗时，`archived-input/` 保留原始库和归档，`archived-input-sha256.json` 是输入哈希清单，`archived-p7-comparison.json` 记录 60 次对照，`review/` 保留新队列、CLI 复核记录和 `web.json`。在原项目根目录用保留的归档复跑时，使用新建的输出目录。
+
+```powershell
+$p7Check = (Resolve-Path '.runtime/acceptance/p7-default-238502f-20261127').Path
+$p7Archives = Join-Path $p7Check 'archived-input'
+$p7QueueScript = Join-Path $p7Check 'queue-from-archives.py'
+$p7Review = Join-Path $p7Check ('rerun-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $p7Review | Out-Null
+$p7Image = docker image inspect veraxcore:p7-default-238502f --format '{{.Id}}'
+if ($LASTEXITCODE -ne 0) { throw '复验镜像不存在' }
+
+docker run --rm --network none --mount "type=bind,source=$p7Archives,target=/work,readonly" `
+  $p7Image verax-p7-compare -manifest testdata/p7/acceptance.json -repeat 10 > (Join-Path $p7Review 'comparison.json')
+if ($LASTEXITCODE -ne 0) { throw '原始归档对照失败' }
+docker run --rm --network none --mount "type=bind,source=$p7Archives,target=/work,readonly" `
+  --mount "type=bind,source=$p7Review,target=/review" `
+  --mount "type=bind,source=$p7QueueScript,target=/queue-from-archives.py,readonly" `
+  $p7Image python /queue-from-archives.py
+if ($LASTEXITCODE -ne 0) { throw '原始归档复核队列生成失败' }
+```
+
+对照输出的 `sha256_before` 和 `sha256_after` 都应匹配 `archived-input-sha256.json`。Web 复跑使用上面 Docker 验收的启动、HTTP 检查及停止命令，沿用刚生成的 `$p7Review` 并将镜像换为 `$p7Image`。
 
 ## 模块边界
 
