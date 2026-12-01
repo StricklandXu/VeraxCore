@@ -220,12 +220,34 @@ func TestRequestErrors(t *testing.T) {
 	}
 }
 
+func TestListenNetwork(t *testing.T) {
+	for _, tt := range []struct {
+		address         string
+		containerListen bool
+		want            string
+	}{
+		{address: "127.0.0.1:8767", want: "tcp"},
+		{address: "[::1]:8767", want: "tcp"},
+		{address: "0.0.0.0:8767", containerListen: true, want: "tcp4"},
+		{address: "0.0.0.0:8767"},
+		{address: "[::]:8767", containerListen: true},
+		{address: ":8767", containerListen: true},
+		{address: "192.0.2.1:8767", containerListen: true},
+		{address: "localhost:8767", containerListen: true},
+	} {
+		got, err := listenNetwork(tt.address, tt.containerListen)
+		if got != tt.want || (err == nil) != (tt.want != "") {
+			t.Errorf("listenNetwork(%q, %t) = %q, %v; want %q", tt.address, tt.containerListen, got, err, tt.want)
+		}
+	}
+}
+
 func TestStartupRequiresIndependentDatabaseAndLoopback(t *testing.T) {
 	db, queuePath, _ := reviewFixture(t)
-	if err := serve(t.Context(), db, queuePath, "0.0.0.0:0"); err == nil {
+	if err := serve(t.Context(), db, queuePath, "0.0.0.0:0", false); err == nil {
 		t.Fatal("accepted non-loopback listen address")
 	}
-	if err := serve(t.Context(), db, db, "127.0.0.1:0"); err == nil {
+	if err := serve(t.Context(), db, db, "127.0.0.1:0", false); err == nil {
 		t.Fatal("accepted P5 source as writable queue")
 	}
 }

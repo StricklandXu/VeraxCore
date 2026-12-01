@@ -21,29 +21,41 @@ import (
 func main() {
 	source := flag.String("db", ".runtime/acceptance/p5/p5.sqlite", "trusted P5 SQLite database")
 	queue := flag.String("review-db", ".runtime/acceptance/p6/http.sqlite", "dedicated P6 review SQLite database")
-	address := flag.String("listen", "127.0.0.1:8767", "explicit loopback IP and HTTP port")
+	address := flag.String("listen", "127.0.0.1:8767", "explicit IP and HTTP port (loopback by default)")
+	containerListen := flag.Bool("container-listen", false, "allow 0.0.0.0 for container port forwarding")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		log.Fatal("unexpected positional arguments")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := serve(ctx, *source, *queue, *address); err != nil {
+	if err := serve(ctx, *source, *queue, *address, *containerListen); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func serve(ctx context.Context, sourceDatabase, reviewDatabase, address string) error {
+func listenNetwork(address string, containerListen bool) (string, error) {
 	host, _, err := net.SplitHostPort(address)
-	if err != nil || !net.ParseIP(host).IsLoopback() {
-		return fmt.Errorf("listen address must be an explicit loopback IP and port")
+	if err == nil && net.ParseIP(host).IsLoopback() {
+		return "tcp", nil
+	}
+	if err == nil && containerListen && host == "0.0.0.0" {
+		return "tcp4", nil
+	}
+	return "", fmt.Errorf("listen address must be an explicit loopback IP and port, or 0.0.0.0 with -container-listen")
+}
+
+func serve(ctx context.Context, sourceDatabase, reviewDatabase, address string, containerListen bool) error {
+	network, err := listenNetwork(address, containerListen)
+	if err != nil {
+		return err
 	}
 	queue, err := threatreview.OpenStoreForSource(ctx, reviewDatabase, sourceDatabase)
 	if err != nil {
 		return err
 	}
 	defer queue.Close()
-	listener, err := net.Listen("tcp", address)
+	listener, err := net.Listen(network, address)
 	if err != nil {
 		return err
 	}

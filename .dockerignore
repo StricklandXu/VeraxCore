@@ -6,6 +6,7 @@
 !cmd/verax-threat-run/*.go
 !cmd/verax-p7-compare/*.go
 !cmd/verax-threat-review-web/*.go
+!cmd/verax-threat-review-api/*.go
 !internal/**/*.go
 !internal/threatreviewweb/styles.css
 !internal/threatreviewweb/templates.gohtml

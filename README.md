@@ -250,6 +250,74 @@ Invoke-RestMethod -Method Post -Uri ($base + $job.status_url + '/cancel')
 
 2026-12-01 在 Windows amd64 和 Go 1.26.1 上实跑。`go test -count=1 ./...` 与 `go vet ./...` 均通过。HTTP 测试同步验证了先收到 202、再查询到 `queued → running → completed`，并覆盖无效请求、未知 ID、等待中取消、取消及完成分别先落库、有序停止和重启继续领取。使用两份已有 P5 库的六条归档逐项对照 CLI 重判，HTTP 对应结果全部一致，包含两条 `completed / INSUFFICIENT_EVIDENCE`。临时副本验证了原件缺失与 SHA-256 不符的诊断，两份源库和 20 个归档文件的 SHA-256 前后一致。P6 CLI 操作通过，只读 Web 的历史和六条详情通过、POST 返回 405、队列哈希一致，P7 原归档对照为 60/60。
 
+#### Docker 构建和运行
+
+在 PowerShell 7 中从干净检出构建镜像。构建阶段使用 Go 1.26.1，沿用 Dockerfile 默认的官方 Go 模块代理及 `go.sum` 校验。
+
+```powershell
+$dockerSrc = Join-Path ([IO.Path]::GetTempPath()) ('veraxcore-review-api-' + [guid]::NewGuid().ToString('N'))
+git clone --branch main --single-branch https://github.com/StricklandXu/VeraxCore.git $dockerSrc
+if ($LASTEXITCODE -ne 0) { throw '干净检出失败' }
+git -C $dockerSrc status --short
+$image = 'veraxcore:review-api'
+docker build --no-cache --progress=plain -t $image $dockerSrc
+if ($LASTEXITCODE -ne 0) { throw 'HTTP 复核镜像构建失败' }
+docker image inspect --format '{{.Id}}' $image
+```
+
+以下命令从持有 P5 归档的项目根目录运行。为 API 单独建立可写队列目录，把 P5 库和原件以只读方式挂载到记录所用的 `/work` 相对路径。容器内使用显式的 `-container-listen -listen 0.0.0.0:8767`，宿主端口只发布到 `127.0.0.1`。
+
+```powershell
+$queueDir = (New-Item -ItemType Directory -Path (Join-Path '.runtime/acceptance' ('http-queue-' + [guid]::NewGuid().ToString('N')))).FullName
+$hostP5 = (Resolve-Path '.runtime/acceptance/p5/p5.sqlite').Path
+$originals = (Resolve-Path 'docs/verification/p5/evidence').Path
+$apiName = 'verax-review-api-' + [guid]::NewGuid().ToString('N')
+docker run --rm -d --name $apiName --publish '127.0.0.1:8767:8767' `
+  --mount "type=bind,source=$hostP5,target=/work/.runtime/acceptance/p5/p5.sqlite,readonly" `
+  --mount "type=bind,source=$originals,target=/work/docs/verification/p5/evidence,readonly" `
+  --mount "type=bind,source=$queueDir,target=/work/queue" $image `
+  verax-threat-review-api -container-listen -listen 0.0.0.0:8767 `
+  -db /work/.runtime/acceptance/p5/p5.sqlite -review-db /work/queue/review.sqlite
+
+$body = @{ source_task_id = 'p5-bdnhvxpi7ueuawwdtlz6j6sxo4' } | ConvertTo-Json -Compress
+$job = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8767/api/reviews' -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Uri ('http://127.0.0.1:8767' + $job.status_url) | ConvertTo-Json -Depth 20
+```
+
+用同一镜像单独启动只读 Web，把同一个队列目录只读挂载。待 API 中的任务完成后，可在两个服务中核对同一复核任务。切换 P5 源库时，停止当前 API 容器，将另一份 P5 库和原件挂载到归档记录所用的路径，再使用原队列目录启动 API。
+
+```powershell
+$webName = 'verax-review-web-' + [guid]::NewGuid().ToString('N')
+docker run --rm -d --name $webName --publish '127.0.0.1:8766:8766' `
+  --mount "type=bind,source=$queueDir,target=/work/queue,readonly" $image `
+  verax-threat-review-web -container-listen -listen 0.0.0.0:8766 -review-db /work/queue/review.sqlite
+docker inspect --format '{{range .Mounts}}{{println .Destination .RW}}{{end}}{{json .NetworkSettings.Ports}}' $apiName $webName
+Invoke-WebRequest -Uri ('http://127.0.0.1:8766/review?id=' + $job.task_id)
+docker stop $webName $apiName
+```
+
+两个容器会在停止后自动删除，队列保留在 `$queueDir`。镜像以 UID/GID `65532:65532` 运行。在只向当前用户开放绑定目录的 Linux 主机上，可用 `--user "$(id -u):$(id -g)"` 启动容器。
+
+复跑两份既有归档的完整验收时，在项目根目录运行以下命令。脚本依次启动两个 API 容器，复用一份队列，随后让只读 Web 与第二个 API 同时运行并核对六条任务。脚本核对实际挂载、宿主回环端口和 SHA-256，以无网络容器执行六条 CLI 重判与 P7 对照，结束时清理它创建的服务容器。
+
+```powershell
+$evidence = Join-Path '.runtime/acceptance' ('http-api-docker-' + [guid]::NewGuid().ToString('N'))
+py -3 -B scripts/verify_review_api_docker.py --image $image --output $evidence
+if ($LASTEXITCODE -ne 0) { throw 'HTTP 容器验收失败' }
+```
+
+结果保存在 `summary.json`、`api.json`、`web.json`、`p7.json` 和前后 SHA-256 清单中。每个服务的实际发布端口及挂载权限可在对应的 `*-inspect.json` 中查看。两份输入库及原件的取得方式见下文。
+
+#### HTTP 容器实跑结果
+
+2026-12-01 在 Docker Desktop 4.90.0 上从独立干净检出构建，客户端和 Linux Engine 均为 29.7.2，镜像为 Linux amd64，构建使用 Go 1.26.1。默认 Go 代理无缓存构建通过，总用时 107.1 秒，`go mod download` 用时 72.1 秒。验收镜像为 `veraxcore:review-api-20261201`，ID 为 `sha256:7fe0bea6f44855f784a71aadf7a0d0351c9b49a959afe758495c6aade1713646`。BuildKit 未记录 Git 提交元数据，检出的提交及构建文件另行核对并保存在本地。
+
+两份 P5 库的六次 HTTP 提交均返回 `202`，对应查询均返回 `200`，六份结果与镜像内 CLI 离线重判逐字段一致。两条缺证任务均为 `completed / INSUFFICIENT_EVIDENCE`。API 和只读 Web 同时运行时均可查询这六条记录。Web 历史页和六条详情返回 `200`，10 条证据引用与 API 一致，POST 返回 `405`，查询前后队列 SHA-256 一致。
+
+`docker inspect` 确认两次 API 启动的 P5 库和原件均为只读挂载，队列可写。Web 只读挂载同一队列。三次实际发布的宿主地址均为 `127.0.0.1`。两份 P5 库及 20 个归档文件的 SHA-256 前后一致，镜像内 P7 对照为 `60/60`。宿主 `go test -count=1 ./...` 和 `go vet ./...` 均通过。
+
+本地证据保存在 `.runtime/acceptance/http-api-docker-20261201-92a98a1a/`，构建日志为 `docker-default-build.log`，端到端报告为 `verification/summary.json`。原生 Linux 宿主的绑定目录权限仍待实机验证。
+
 ## P7 顺序离线重判与队列复核
 
 在项目根目录的 PowerShell 7 中运行。同一进程按同一份清单执行两组，A 组逐条读取 P5 记录并调用 `Recompute`，B 组提交同一批任务到独立的临时 P6 库，再由一个 worker 按队列顺序调用同一个 `Recompute`。P5 库和归档均以只读方式打开。
@@ -378,7 +446,7 @@ if ($LASTEXITCODE -ne 0) { throw 'P7 HTTP 对照失败' }
 
 ### Docker 验收
 
-确认 Docker Engine 正在运行。在项目根目录重新构建镜像。示例使用 Docker Desktop 的 Linux 容器，三个 Go 命令由 `golang:1.26.1-bookworm` 构建阶段编译。运行镜像基于 `python:3.13-slim-bookworm`，工作目录为 `/work`，演示配置位于 `/app/configs`。构建默认使用 `https://proxy.golang.org,direct`。如果该代理在构建网络中不可达，可向构建命令添加 `--build-arg 'GOPROXY=<可达的 Go 模块代理>'`，Go 继续按 `go.sum` 校验依赖。
+确认 Docker Engine 正在运行。在项目根目录重新构建镜像。示例使用 Docker Desktop 的 Linux 容器，Go 命令由 `golang:1.26.1-bookworm` 构建阶段编译。运行镜像基于 `python:3.13-slim-bookworm`，工作目录为 `/work`，演示配置位于 `/app/configs`。构建默认使用 `https://proxy.golang.org,direct`。如果该代理在构建网络中不可达，可向构建命令添加 `--build-arg 'GOPROXY=<可达的 Go 模块代理>'`，Go 继续按 `go.sum` 校验依赖。
 
 ```powershell
 docker version
