@@ -206,6 +206,50 @@ go vet ./...
 
 在 Web 查询前后用 `Get-FileHash -Algorithm SHA256` 核对该 P6 库、P5 源库和归档文件的哈希。对照 CLI 时，Web 只展示引用中的文件名，CLI 中的完整路径仍可用于在本机找到原件。
 
+### P6 本地 HTTP 异步复核
+
+在项目根目录启动独立的 HTTP 控制服务。`-db` 选择已归档的可信 P5 源库，`-review-db` 选择独立的 P6 队列库。示例使用默认值。源库在启动和复核时通过 P5 只读接口打开，原件仅供离线重判读取。相对原件路径按服务的工作目录解析。队列库可与上面的只读 Web 历史入口共用。
+
+```powershell
+$p5 = '.runtime/acceptance/p5/p5.sqlite'
+$queue = '.runtime/acceptance/p6/http.sqlite'
+go run ./cmd/verax-threat-review-api -db $p5 -review-db $queue -listen 127.0.0.1:8767
+```
+
+在另一个 PowerShell 终端提交并查询。提交体只有 `source_task_id`，该 ID 必须对应已结束的 P5 记录。每次提交返回新的复核 `task_id`。`Location` 响应头和 JSON 的 `status_url` 给出同一个相对查询地址。
+
+```powershell
+$base = 'http://127.0.0.1:8767'
+$body = @{ source_task_id = 'p5-bdnhvxpi7ueuawwdtlz6j6sxo4' } | ConvertTo-Json -Compress
+$job = Invoke-RestMethod -Method Post -Uri "$base/api/reviews" -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Uri ($base + $job.status_url) | ConvertTo-Json -Depth 20
+# 取消仍在等待或运行的复核
+Invoke-RestMethod -Method Post -Uri ($base + $job.status_url + '/cancel')
+```
+
+查询返回 `status`、已发生的 UTC 时间戳和已有诊断或重判结果。已完成记录的 `result.stored_outcome` 保存历史裁决，`result.decision.outcome` 保存重判裁决，`result.matches_stored` 报告两者是否一致。缺证裁决显示为 `completed / INSUFFICIENT_EVIDENCE`。证据引用保留文件名、证据 ID、SHA-256 和 JSON Pointer，响应隐藏本机绝对路径与数据库位置。
+
+| HTTP 状态 | 含义 |
+| --- | --- |
+| `202 Accepted` | 提交已持久化，响应包含复核 ID 和查询地址 |
+| `200 OK` | 查到复核记录，或取消成功。重复取消返回已取消记录 |
+| `400 Bad Request` | ID 无效、JSON 格式或字段不符，或提供了额外查询参数或请求体 |
+| `403 Forbidden` | 请求的 Host 或 POST 的 Origin 不符合本地访问要求 |
+| `404 Not Found` | P5 源任务、P6 复核任务或 API 路径不存在 |
+| `405 Method Not Allowed` | 路径不支持该方法，`Allow` 响应头给出允许的方法 |
+| `409 Conflict` | P5 源任务尚未结束，或取消前复核已完成或失败 |
+| `413 Content Too Large` | JSON 请求体超过 4 KiB |
+| `415 Unsupported Media Type` | 提交的 Content-Type 不是 `application/json` |
+| `500 Internal Server Error` | 访问源库或队列失败，服务日志记录详情 |
+
+请求错误返回 `{"error":"错误代码","message":"错误说明"}`。若后台重判失败，查询该记录仍返回 HTTP 200，响应中的 `status` 为 `failed`，`error` 为复核诊断。
+
+服务仅监听显式回环 IP，默认是 `127.0.0.1:8767`。一个后台 worker 在启动时和运行期间领取当前源库的 `queued` 记录，使用队列内已记录的 P5 绝对路径匹配启动配置。用 P6 CLI 预先提交时应使用同一源库路径。提交响应独立于重判，客户端断开后，已入队的任务继续处理。取消先落库时，即便原件校验随后返回，记录仍保持 `canceled`。
+
+用 Ctrl+C 停止服务。worker 停止发起新的领取轮次，并等待本轮处理保存后退出。重启会继续领取 `queued`。异常中断留下的 `running` 保留 `worker_pid` 和 `started_at`，按前文的 P6 恢复约定核对进程，确认退出后取消旧记录并重新提交。
+
+2026-12-01 在 Windows amd64 和 Go 1.26.1 上实跑。`go test -count=1 ./...` 与 `go vet ./...` 均通过。HTTP 测试同步验证了先收到 202、再查询到 `queued → running → completed`，并覆盖无效请求、未知 ID、等待中取消、取消及完成分别先落库、有序停止和重启继续领取。使用两份已有 P5 库的六条归档逐项对照 CLI 重判，HTTP 对应结果全部一致，包含两条 `completed / INSUFFICIENT_EVIDENCE`。临时副本验证了原件缺失与 SHA-256 不符的诊断，两份源库和 20 个归档文件的 SHA-256 前后一致。P6 CLI 操作通过，只读 Web 的历史和六条详情通过、POST 返回 405、队列哈希一致，P7 原归档对照为 60/60。
+
 ## P7 顺序离线重判与队列复核
 
 在项目根目录的 PowerShell 7 中运行。同一进程按同一份清单执行两组，A 组逐条读取 P5 记录并调用 `Recompute`，B 组提交同一批任务到独立的临时 P6 库，再由一个 worker 按队列顺序调用同一个 `Recompute`。P5 库和归档均以只读方式打开。
@@ -480,6 +524,7 @@ if ($LASTEXITCODE -ne 0) { throw '原始归档复核队列生成失败' }
 | `internal/threatrun` | 验证模型与规则关联、调度固定观测、保存 P5 运行记录与原件并支持只读重判 |
 | `internal/threatreview` | 保存 P6 任务与重判结果，提供队列操作和只读历史查询 |
 | `cmd/verax-threat-review-web`、`internal/threatreviewweb` | 通过回环 HTTP 浏览 P6 历史和已保存的复核详情 |
+| `cmd/verax-threat-review-api`、`internal/threatreviewapi` | 通过回环 HTTP 提交、查询和取消离线复核，由单 worker 消费 P6 队列 |
 | `cmd/verax-p7-compare` | 用同一份本地输入对照顺序离线重判与单 worker 队列复核 |
 
 模块之间传递明确的 Struct。规则模块负责加载规则，判定模块执行纯函数。原顺序核查通过 `internal/repository` 写入数据，P5 通过 `internal/threatrun` 管理演示数据库。`ToolExecutor` 可替换为其他执行后端；未来 SDK 接入也可直接替换主流程注入的扫描器。

@@ -3,6 +3,7 @@ package threatreview
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,8 @@ import (
 
 	"veraxcore/internal/threatrun"
 )
+
+var ErrSourceNotFinished = errors.New("is not finished")
 
 type Status string
 
@@ -44,6 +47,9 @@ func (store *Store) Submit(ctx context.Context, sourceDatabase, sourceTaskID str
 	if err != nil {
 		return Task{}, err
 	}
+	if store.sourceDatabase != "" && store.sourceDatabase != sourceDatabase {
+		return Task{}, fmt.Errorf("P5 source database differs from the configured source")
+	}
 	run, err := readSource(ctx, sourceDatabase, sourceTaskID)
 	if err != nil {
 		return Task{}, err
@@ -54,7 +60,7 @@ func (store *Store) Submit(ctx context.Context, sourceDatabase, sourceTaskID str
 			return store.enqueue(ctx, sourceDatabase, sourceTaskID)
 		}
 	}
-	return Task{}, fmt.Errorf("P5 source task %q is not finished", sourceTaskID)
+	return Task{}, fmt.Errorf("P5 source task %q %w", sourceTaskID, ErrSourceNotFinished)
 }
 
 // RunNext claims and executes one queued task. A nil task and nil error mean

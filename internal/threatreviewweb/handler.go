@@ -11,15 +11,11 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"path"
-	"regexp"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
+	"veraxcore/internal/reviewdisplay"
 	"veraxcore/internal/threatreview"
 )
 
@@ -129,7 +125,7 @@ func (h handler) history(w http.ResponseWriter, r *http.Request) {
 func (h handler) detail(w http.ResponseWriter, r *http.Request) {
 	params, ok := readQuery(r, "id")
 	id := params.Get("id")
-	if !ok || !validTaskID(id) {
+	if !ok || !reviewdisplay.ValidTaskID(id) {
 		h.showError(w, r, http.StatusBadRequest, "无效复核任务 ID", "请从复核历史选择一条记录，或提供一个有效的复核任务 ID。")
 		return
 	}
@@ -142,13 +138,13 @@ func (h handler) detail(w http.ResponseWriter, r *http.Request) {
 		h.showError(w, r, http.StatusInternalServerError, "无法读取复核详情", "请检查启动时指定的 P6 复核库。")
 		return
 	}
-	view := detailView{historyRow: makeHistoryRow(task), Error: hideAbsolutePaths(task.Error)}
+	view := detailView{historyRow: makeHistoryRow(task), Error: reviewdisplay.HideAbsolutePaths(task.Error)}
 	if task.Result != nil {
 		result := task.Result
 		view.Result = &resultView{
-			StoredOutcome: hideAbsolutePaths(result.StoredOutcome), Outcome: hideAbsolutePaths(result.Decision.Outcome),
-			ReasonCode: hideAbsolutePaths(result.Decision.ReasonCode), Reason: hideAbsolutePaths(result.Decision.Reason),
-			Expected: hideAbsolutePaths(result.Decision.Expected), Observed: hideAbsolutePaths(result.Decision.Observed),
+			StoredOutcome: reviewdisplay.HideAbsolutePaths(result.StoredOutcome), Outcome: reviewdisplay.HideAbsolutePaths(result.Decision.Outcome),
+			ReasonCode: reviewdisplay.HideAbsolutePaths(result.Decision.ReasonCode), Reason: reviewdisplay.HideAbsolutePaths(result.Decision.Reason),
+			Expected: reviewdisplay.HideAbsolutePaths(result.Decision.Expected), Observed: reviewdisplay.HideAbsolutePaths(result.Decision.Observed),
 			MatchLabel: "不一致", MatchClass: "mismatch", MatchesStored: result.MatchesStored,
 			Evidence: make([]evidenceView, 0, len(result.VerifiedOriginals)),
 		}
@@ -157,8 +153,8 @@ func (h handler) detail(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, ref := range result.VerifiedOriginals {
 			view.Result.Evidence = append(view.Result.Evidence, evidenceView{
-				ID: hideAbsolutePaths(ref.EvidenceID), Filename: evidenceFilename(ref.Path),
-				SHA256: hideAbsolutePaths(ref.SHA256), Pointer: hideAbsolutePaths(ref.Pointer),
+				ID: reviewdisplay.HideAbsolutePaths(ref.EvidenceID), Filename: reviewdisplay.EvidenceFilename(ref.Path),
+				SHA256: reviewdisplay.HideAbsolutePaths(ref.SHA256), Pointer: reviewdisplay.HideAbsolutePaths(ref.Pointer),
 			})
 		}
 	}
@@ -221,23 +217,17 @@ func pageURL(page, limit int) string {
 	return "/?" + query.Encode()
 }
 
-func validTaskID(id string) bool {
-	return id != "" && len(id) <= 128 && utf8.ValidString(id) && strings.IndexFunc(id, func(r rune) bool {
-		return r == '/' || r == '\\' || unicode.IsSpace(r) || unicode.IsControl(r)
-	}) < 0
-}
-
 func makeHistoryRow(task threatreview.Task) historyRow {
 	row := historyRow{
-		ID: hideAbsolutePaths(task.ID), SourceID: hideAbsolutePaths(task.SourceTaskID),
-		Status: hideAbsolutePaths(string(task.Status)), StatusClass: "unknown",
+		ID: reviewdisplay.HideAbsolutePaths(task.ID), SourceID: reviewdisplay.HideAbsolutePaths(task.SourceTaskID),
+		Status: reviewdisplay.HideAbsolutePaths(string(task.Status)), StatusClass: "unknown",
 		QueuedAt: utcStamp(task.QueuedAt), StartedAt: utcStamp(task.StartedAt), FinishedAt: utcStamp(task.FinishedAt),
 	}
 	switch task.Status {
 	case threatreview.Queued, threatreview.Running, threatreview.Completed, threatreview.Failed, threatreview.Canceled:
 		row.StatusClass = string(task.Status)
 	}
-	if validTaskID(task.ID) {
+	if reviewdisplay.ValidTaskID(task.ID) {
 		row.DetailURL = "/review?" + url.Values{"id": {task.ID}}.Encode()
 	}
 	return row
@@ -248,51 +238,4 @@ func utcStamp(t time.Time) string {
 		return ""
 	}
 	return t.UTC().Format(time.RFC3339Nano)
-}
-
-func evidenceFilename(original string) string {
-	name := path.Base(strings.ReplaceAll(original, `\`, "/"))
-	if name == "." || name == "/" {
-		return ""
-	}
-	return name
-}
-
-const absolutePathStart = `(?:[a-z]:[/\\]|\\\\|file:/+|/)`
-
-var (
-	// os.PathError places the path between its operation and the final system error.
-	pathErrorText    = regexp.MustCompile(`(?im)(\b(?:GetFileAttributesEx|FindFirstFile|CreateFile|lstat|stat|open|read) )` + absolutePathStart + `[^\r\n]*: `)
-	absolutePathText = regexp.MustCompile(`(?im)(^|[\s"'(=,>\[【“：])` + absolutePathStart + `[^\r\n"'<>]*`)
-)
-
-func hideAbsolutePaths(text string) string {
-	text = pathErrorText.ReplaceAllString(text, `${1}[路径已隐藏]: `)
-	var safe strings.Builder
-	for {
-		match := absolutePathText.FindStringSubmatchIndex(text)
-		if match == nil {
-			safe.WriteString(text)
-			return safe.String()
-		}
-		start := match[3]
-		safe.WriteString(text[:start])
-		if keepDemoRequestTarget(text[:start], text[start:]) {
-			safe.WriteString("/debug")
-			text = text[start+len("/debug"):]
-			continue
-		}
-		safe.WriteString("[路径已隐藏]")
-		text = text[match[1]:]
-	}
-}
-
-// The saved P5 HTTP reason includes the public demo route as a request target.
-func keepDemoRequestTarget(prefix, tail string) bool {
-	if prefix != "GET " && !strings.HasSuffix(prefix, " GET ") {
-		return false
-	}
-	rest, ok := strings.CutPrefix(tail, "/debug")
-	next, _ := utf8.DecodeRuneInString(rest)
-	return ok && (rest == "" || unicode.IsSpace(next) || next == '。')
 }

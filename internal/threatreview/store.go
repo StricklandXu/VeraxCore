@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -22,7 +23,31 @@ import (
 
 // Store holds the P6 queue and its results in a dedicated SQLite database.
 type Store struct {
-	db *sql.DB
+	db             *sql.DB
+	sourceDatabase string
+	claims         sync.RWMutex
+}
+
+// OpenStoreForSource validates a read-only P5 source and limits submissions and
+// worker claims to that source. Status and Cancel still use the shared history.
+func OpenStoreForSource(ctx context.Context, path, sourceDatabase string) (*Store, error) {
+	source, err := threatrun.OpenReadOnlyStore(ctx, sourceDatabase)
+	if err != nil {
+		return nil, err
+	}
+	if err := source.Close(); err != nil {
+		return nil, err
+	}
+	sourceDatabase, err = filepath.Abs(sourceDatabase)
+	if err != nil {
+		return nil, err
+	}
+	store, err := OpenStore(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	store.sourceDatabase = sourceDatabase
+	return store, nil
 }
 
 func OpenStore(ctx context.Context, path string) (*Store, error) {
@@ -198,6 +223,14 @@ func initialize(ctx context.Context, db *sql.DB) error {
 
 func (store *Store) Close() error { return store.db.Close() }
 
+// PauseClaims lets the HTTP service acknowledge a durable submission before
+// its worker can claim it. The returned function resumes claims; a running
+// review can continue while claims are paused.
+func (store *Store) PauseClaims() func() {
+	store.claims.RLock()
+	return store.claims.RUnlock
+}
+
 const taskColumns = `task_id, source_task_id, source_database, status, queued_at,
 	started_at, finished_at, worker_pid, result_json, error`
 
@@ -219,6 +252,13 @@ func (store *Store) Status(ctx context.Context, id string) (Task, error) {
 	return task, nil
 }
 
+// CancelConflictError reports that a review had already completed or failed.
+type CancelConflictError struct {
+	Status Status
+}
+
+func (err *CancelConflictError) Error() string { return fmt.Sprintf("task is already %s", err.Status) }
+
 // Cancel transitions a queued or running task to canceled as soon as SQLite
 // commits. Repeating cancellation of an already canceled task is idempotent.
 func (store *Store) Cancel(ctx context.Context, id string) (Task, error) {
@@ -228,7 +268,7 @@ func (store *Store) Cancel(ctx context.Context, id string) (Task, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		task, err = store.Status(ctx, id)
 		if err == nil && task.Status != Canceled {
-			err = fmt.Errorf("task is already %s", task.Status)
+			err = &CancelConflictError{Status: task.Status}
 		}
 	}
 	if err != nil {
@@ -238,10 +278,13 @@ func (store *Store) Cancel(ctx context.Context, id string) (Task, error) {
 }
 
 func (store *Store) claim(ctx context.Context) (*Task, error) {
+	store.claims.Lock()
+	defer store.claims.Unlock()
 	task, err := scanTask(store.db.QueryRowContext(ctx, `UPDATE p6_reviews
 		SET status = 'running', started_at = max(?, queued_at), worker_pid = ?
-		WHERE sequence = (SELECT sequence FROM p6_reviews WHERE status = 'queued' ORDER BY sequence LIMIT 1)
-		AND status = 'queued' RETURNING `+taskColumns, stamp(), os.Getpid()))
+		WHERE sequence = (SELECT sequence FROM p6_reviews WHERE status = 'queued'
+			AND (? = '' OR source_database = ?) ORDER BY sequence LIMIT 1)
+		AND status = 'queued' RETURNING `+taskColumns, stamp(), os.Getpid(), store.sourceDatabase, store.sourceDatabase))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
