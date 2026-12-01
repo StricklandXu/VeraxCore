@@ -316,7 +316,58 @@ if ($LASTEXITCODE -ne 0) { throw 'HTTP 容器验收失败' }
 
 `docker inspect` 确认两次 API 启动的 P5 库和原件均为只读挂载，队列可写。Web 只读挂载同一队列。三次实际发布的宿主地址均为 `127.0.0.1`。两份 P5 库及 20 个归档文件的 SHA-256 前后一致，镜像内 P7 对照为 `60/60`。宿主 `go test -count=1 ./...` 和 `go vet ./...` 均通过。
 
-本地证据保存在 `.runtime/acceptance/http-api-docker-20261201-92a98a1a/`，构建日志为 `docker-default-build.log`，端到端报告为 `verification/summary.json`。原生 Linux 宿主的绑定目录权限仍待实机验证。
+本地证据保存在 `.runtime/acceptance/http-api-docker-20261201-92a98a1a/`，构建日志为 `docker-default-build.log`，端到端报告为 `verification/summary.json`。
+
+#### Linux 宿主绑定目录复跑
+
+在运行 Docker Engine 的 Linux 宿主或虚拟机里执行，检出和归档均放在 Linux 文件系统上。以下 Bash 命令使用未启用 `userns-remap` 的 rootful Engine 和 Docker Buildx，执行用户需要能访问本机 Docker socket。
+
+```bash
+set -euo pipefail
+umask 077
+linux_src=$(mktemp -d "$HOME/veraxcore-review-api.XXXXXX")
+git clone --branch main --single-branch https://github.com/StricklandXu/VeraxCore.git "$linux_src"
+cd "$linux_src"
+test -z "$(git status --porcelain)"
+mkdir -p .runtime/acceptance
+run=$(mktemp -d "$PWD/.runtime/acceptance/http-api-linux.XXXXXX")
+image=veraxcore:review-api-linux
+git rev-parse HEAD | tee "$run/checkout-commit.txt"
+{
+  cat /etc/os-release
+  uname -srmo
+  id
+  findmnt -T "$PWD" -o TARGET,SOURCE,FSTYPE
+  docker version
+  docker buildx version
+  docker info --format '{{.OperatingSystem}} {{.DockerRootDir}} {{json .SecurityOptions}}'
+} | tee "$run/linux-host.txt"
+docker buildx build --no-cache --progress=plain --load -t "$image" . 2>&1 | tee "$run/docker-build.log"
+docker image inspect --format '{{.Id}} {{.Config.User}}' "$image" | tee "$run/docker-image-id.txt"
+```
+
+按下方 [取得 P5 输入](#取得-p5-输入) 的表恢复两份已验收的 P5 库和六个完整任务目录，保留原相对路径和文件字节。确认两个源库及两处原件目录均位于 Linux 文件系统。容器用户需要读取源库及原件，并对绑定的原件目录有读取和遍历权限。验收脚本在输出目录下新建独立的 `queue/`。上述 `umask 077` 使该目录以 `0700` 创建，当前用户须能在其中创建 SQLite 主文件和日志文件。镜像默认用户为 `65532:65532`，这里将容器 UID/GID 对齐到验收用户。使用 rootless、`userns-remap` 或启用 SELinux 时，按宿主上的实际映射 UID/GID 和挂载标签授予所需权限。
+
+```bash
+for path in .runtime/acceptance/p5/p5.sqlite docs/verification/p5/evidence \
+    .runtime/acceptance/p5-replay-verification/run-0iubfvlc/{new.sqlite,originals}; do
+  findmnt -T "$path" -o TARGET,SOURCE,FSTYPE
+done | tee "$run/linux-bind-filesystems.txt"
+python3 -B scripts/verify_review_api_docker.py --image "$image" \
+  --output "$run/verification" --user "$(id -u):$(id -g)"
+```
+
+`verification/*-inspect.json` 记录实际发布地址、端口和绑定挂载，`*-identity.json` 记录服务进程的有效 UID/GID。`p5-permissions.json` 记录两个源库、六个任务目录和原件的属主 UID/GID 及权限，`queue-permissions-*.json` 记录队列创建前后的权限。`sha256-before.json`、`sha256-after.json` 和 `web.json` 分别用于核对原件及队列完整性。`summary.json` 和 `p7.json` 分别记录端到端结果与 `60/60` 对照。
+
+#### 2026-12-01 Linux 虚拟机实跑结果
+
+Ubuntu 24.04.4 LTS（WSL2，`6.18.33.2-microsoft-standard-WSL2`，`linux/amd64`）在 `/dev/sdf` 的 ext4 上运行独立 rootful Docker Engine，客户端和服务端均为 29.10.1。使用 Buildx 0.39.1 从干净的 `d29a42c` 构建镜像 `veraxcore:review-api-linux-d29a42c`，镜像 ID 为 `sha256:4d1188b24d7343869072d9fb0f54f4a8e622e5e5b155831e2a2d2d0f2e93ff1d`。本次临时引擎使用专用网桥，构建时附加 `--network host --allow network.host` 以通过虚拟机网络访问默认 Go 模块代理。旧版构建器复验因 `.dockerignore` 的通配符规则遗漏部分 `internal/` 子目录而失败，BuildKit 无缓存构建通过。
+
+验收用户及两次 API、Web 进程的有效 UID/GID 均为 `1001:1001`。绑定的六个 P5 任务目录和 P6 队列目录均为 `0700`，两份 P5 源库及 20 个原件为 `0600`，API 创建的 `review.sqlite` 为 `0644`，这些路径的属主 UID/GID 均为 `1001:1001`。两次 API 运行各只读绑定一份源库和三个任务目录，并将同一 P6 队列目录以可写方式挂载。Web 将该队列目录只读挂载。`docker inspect` 记录的宿主发布地址依次为 `127.0.0.1:32768`、`127.0.0.1:32769` 和 `127.0.0.1:32770`。
+
+六次提交均为 `202`，六条记录最终均为 `completed`，API 结果与镜像内 CLI 离线重判一致。两条缺证任务均为 `completed / INSUFFICIENT_EVIDENCE`。Web 历史和六个详情均返回 `200`，核对了 10 条证据引用，POST 为 `405`，查询前后队列 SHA-256 一致。22 个 P5 文件在传入虚拟机时匹配既有归档，验收前后 SHA-256 一致，P7 为 `60/60`。更新后的验收脚本也在 Windows Docker Desktop 上通过回归。
+
+本地证据位于 `.runtime/acceptance/http-api-linux-vm-20261201/`。`logs/linux-host.txt`、`logs/docker-build.log` 和 `verification/summary.json` 分别记录宿主环境、构建及端到端结果。物理 Linux 宿主仍待实机复验。
 
 ## P7 顺序离线重判与队列复核
 

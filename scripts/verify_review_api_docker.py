@@ -8,7 +8,9 @@ from http.client import HTTPConnection
 import io
 import json
 from pathlib import Path, PurePosixPath
+from stat import S_IMODE
 import subprocess
+import sys
 import time
 from uuid import uuid4
 
@@ -87,6 +89,19 @@ def archive_mounts(database, cases):
     return [bind(ROOT / path, WORK / path, True) for path in paths]
 
 
+def write_linux_permissions(report, paths):
+    if sys.platform != "linux":
+        return
+    entries = []
+    for path in sorted(set(paths)):
+        metadata = path.stat()
+        entries.append({
+            "path": str(path), "uid": metadata.st_uid, "gid": metadata.st_gid,
+            "mode": f"{S_IMODE(metadata.st_mode):04o}",
+        })
+    write_json(report, entries)
+
+
 @contextmanager
 def service(output, label, image, user_flags, mounts, command, port):
     name = f"veraxcore-{label}-{uuid4().hex}"
@@ -104,11 +119,25 @@ def service(output, label, image, user_flags, mounts, command, port):
         actual = {entry["Destination"]: entry["RW"] for entry in details["Mounts"] if entry["Type"] == "bind"}
         check(len(details["Mounts"]), len(expected), f"{label} mount count")
         check(actual, expected, f"{label} mounted permissions")
+        sources = {entry["Destination"]: entry["Source"] for entry in details["Mounts"]}
+        if sys.platform == "linux":
+            check(
+                {target: Path(source).resolve() for target, source in sources.items()},
+                {target: source.resolve() for source, target, _ in mounts},
+                f"{label} bind sources",
+            )
         published = {name: bindings for name, bindings in details["NetworkSettings"]["Ports"].items() if bindings}
         check(list(published), [f"{port}/tcp"], f"{label} published port")
         bindings = published[f"{port}/tcp"]
         check([entry["HostIp"] for entry in bindings], ["127.0.0.1"], f"{label} published address")
-        yield int(bindings[0]["HostPort"])
+        status = docker("exec", identifier, "cat", "/proc/1/status").stdout
+        identity = {
+            line.split(":", 1)[0].lower(): int(line.split()[2])
+            for line in status.splitlines() if line.startswith(("Uid:", "Gid:"))
+        }
+        check(sorted(identity), ["gid", "uid"], f"{label} process identity")
+        write_json(output / f"{label}-identity.json", identity)
+        yield int(bindings[0]["HostPort"]), sources
     finally:
         try:
             stopped = docker("stop", "--time", "20", identifier, check_exit=False)
@@ -206,6 +235,8 @@ def verify_services(output, image, user_flags, groups):
     queue_file = queue / "review.sqlite"
     queue_mount = WORK / "queue"
     queue_path = str(queue_mount / queue_file.name)
+    write_linux_permissions(output / "queue-permissions-before.json", [queue])
+    queue_source = None
     verified = []
     for index, (database, cases) in enumerate(groups.items(), 1):
         readonly = archive_mounts(database, cases)
@@ -214,8 +245,13 @@ def verify_services(output, image, user_flags, groups):
             "verax-threat-review-api", "-container-listen", "-listen", "0.0.0.0:8767",
             "-db", str(WORK / database), "-review-db", queue_path,
         )
-        with service(output, f"api-{index}", image, user_flags, mounts, command, 8767) as port:
+        with service(output, f"api-{index}", image, user_flags, mounts, command, 8767) as (port, sources):
             wait_for_api(port)
+            if queue_source is None:
+                queue_source = sources[str(queue_mount)]
+                check(queue_file.is_file(), True, "API created the SQLite queue in the host bind directory")
+                write_linux_permissions(output / "queue-permissions-after.json", [queue, queue_file])
+            check(sources[str(queue_mount)], queue_source, f"API {index} queue bind source")
             submissions = [(case, submit(port, case)) for case in cases]
             for case, submission in submissions:
                 result = completed(port, submission)
@@ -229,7 +265,8 @@ def verify_services(output, image, user_flags, groups):
                     "-review-db", queue_path,
                 )
                 web_mounts = [bind(queue, queue_mount, True)]
-                with service(output, "web", image, user_flags, web_mounts, web_cmd, 8766) as web_port:
+                with service(output, "web", image, user_flags, web_mounts, web_cmd, 8766) as (web_port, sources):
+                    check(sources[str(queue_mount)], queue_source, "Web and API queue bind source")
                     reviews = []
                     for entry in verified:
                         state, _ = api_request(port, "GET", entry["submit"]["location"], 200)
@@ -274,6 +311,11 @@ def verify(output, image_name, user_flags):
     (output / "docker-version.txt").write_text(docker("version").stdout, encoding="utf-8")
     before = archive_hashes(groups)
     write_json(output / "sha256-before.json", before)
+    archive_paths = [ROOT / entry["path"] for entry in before]
+    archive_paths.extend(
+        ROOT / ARCHIVES[database] / case["task_id"] for database, samples in groups.items() for case in samples
+    )
+    write_linux_permissions(output / "p5-permissions.json", archive_paths)
     try:
         reviews, web = verify_services(output, image, user_flags, groups)
         p7 = verify_p7(output, image, user_flags, groups, before)
@@ -282,6 +324,7 @@ def verify(output, image_name, user_flags):
         write_json(output / "sha256-after.json", after)
         check(after, before, "P5 archives SHA-256 before and after Docker acceptance")
     outcomes = [entry["review"]["result"]["decision"]["outcome"] for entry in reviews]
+    check(outcomes.count("INSUFFICIENT_EVIDENCE"), 2, "completed reviews with insufficient evidence")
     summary = {
         "accepted": True, "image": image, "go_version": p7["go_version"],
         "p5_files": len(before), "api_reviews": len(reviews),
