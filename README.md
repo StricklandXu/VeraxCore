@@ -7,6 +7,7 @@
 毕业设计的任务书对照、环境复验及答辩复跑步骤见[交付核对记录](docs/verification/2026-12-02-delivery-audit.md)。
 第 5 条的并发配置、实测数据和复跑命令见[离线复核多档并发实验](docs/verification/2026-12-02-concurrency-experiment.md)。
 第 5 条的独立真值、单源与多源对照、实测指标和复跑命令见[带真值的离线裁决实验](docs/verification/2026-12-02-ground-truth-experiment.md)。
+毕业设计的[总体架构图、核查与复核流程图和异步复核时序图](docs/diagrams/README.md)提供可编辑 SVG 与 PNG 成图，并标注 P5、P6 与 P7 的实现及验收边界。
 
 ## 环境与构建
 

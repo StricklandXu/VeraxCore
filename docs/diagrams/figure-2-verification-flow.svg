@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Created with matplotlib (http://matplotlib.org/) -->
+<svg height="562.069565pt" version="1.1" viewBox="0 0 604.8 562.069565" width="604.8pt" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-labelledby="diagram-title"><title id="diagram-title">图 2  核查与复核流程图</title>
+ <defs>
+  <style type="text/css">
+*{stroke-linecap:butt;stroke-linejoin:round;}
+  </style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 562.069565
+L 604.8 562.069565
+L 604.8 0
+L 0 0
+z
+" style="fill:#ffffff;"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path clip-path="url(#p02d9422477)" d="M 14.462609 42.730435
+L 352.361739 42.730435
+L 352.361739 300.427826
+L 14.462609 300.427826
+z
+" style="fill:#ffffff;stroke:#c0c0c0;stroke-linejoin:miter;stroke-width:0.657391;"/>
+   </g>
+   <g id="patch_3">
+    <path clip-path="url(#p02d9422477)" d="M 14.462609 313.575652
+L 352.361739 313.575652
+L 352.361739 549.57913
+L 14.462609 549.57913
+z
+" style="fill:#ffffff;stroke:#c0c0c0;stroke-linejoin:miter;stroke-width:0.657391;"/>
+   </g>
+   <g id="patch_4">
+    <path clip-path="url(#p02d9422477)" d="M 14.462609 42.730435
+L 352.361739 42.730435
+L 352.361739 65.081739
+L 14.462609 65.081739
+z
+" style="fill:#f2f2f2;stroke:#c0c0c0;stroke-linejoin:miter;stroke-width:0.657391;"/>
+   </g>
+   <g id="patch_5">
+    <path clip-path="url(#p02d9422477)" d="M 14.462609 313.575652
+L 352.361739 313.575652
+L 352.361739 335.926957
+L 14.462609 335.926957
+z
+" style="fill:#f2f2f2;stroke:#c0c0c0;stroke-linejoin:miter;stroke-width:0.657391;"/>
+   </g>
+   <g id="line2d_1">
+    <path clip-path="url(#p02d9422477)" d="M 14.462609 34.184348
+L 590.337391 34.184348
+" style="fill:none;stroke:#c0c0c0;stroke-width:0.657391;"/>
+   </g>
+   <g id="patch_6">
+    <path clip-path="url(#p02d9422477)" d="M 25.638261 72.970435
+L 341.186087 72.970435
+L 341.186087 111.09913
+L 25.638261 111.09913
+z
+" style="fill:#ffffff;stroke:#111111;stroke-linejoin:miter;stroke-width:0.78887;"/>
+   </g>
+   <g id="patch_7">
+    <path clip-path="url(#p02d9422477)" d="M 25.638261 128.848696
+L 341.186087 128.848696
+L 341.186087 168.949565
+L 25.638261 168.949565
+z
+" style="fill:#ffffff;stroke:#111111;stroke-linejoin:miter;stroke-width:0.78887;"/>
+   </g>
+   <g id="patch_8">
+    <path clip-path="url(#p02d9422477)" d="M 25.638261 186.041739
+L 341.186087 186.041739
+L 341.186087 225.485217
+L 25.638261 225.485217
+z
+" style="fill:#ffffff;stroke:#111111;stroke-linejoin:miter;stroke-width:0.78887;"/>
+   </g>
+   <g id="patch_9">
+    <path clip-path="url(#p02d9422477)" d="M 25.638261 242.577391
+L 341.186087 242.577391
+L 341.186087 289.252174
+L 25.638261 289.252174
+z
+" style="fill:#ffffff;stroke:#111111;stroke-linejoin:miter;stroke-width:0.78887;"/>
+   </g>
+   <g id="patch_10">
+    <path clip-path="url(#p02d9422477)" d="M 25.638261 344.473043
+L 341.186087 344.473043
+L 341.186087 383.25913
+L 25.638261 383.25913
+z
+" style="fill:#ffffff;stroke:#111111;stroke-linejoin:miter;stroke-width:0.78887;"/>
+   </g>
+   <g id="patch_11">
+    <path clip-path="url(#p02d9422477)" d="M 25.638261 400.351304
+L 341.186087 400.351304
+L 341.186087 443.081739
+L 25.638261 443.081739
+z
+" style="fill:#ffffff;stroke:#111111;stroke-linejoin:miter;stroke-width:0.78887;"/>
+   </g>
+   <g id="patch_12">
+    <path clip-path="url(#p02d9422477)" d="M 25.638261 460.173913
+L 341.186087 460.173913
+L 341.186087 498.96
+L 25.638261 498.96
+z
+" style="fill:#ffffff;stroke:#111111;stroke-linejoin:miter;stroke-width:0.78887;"/>
+   </g>
+   <g id="patch_13">
+    <path clip-path="url(#p02d9422477)" d="M 25.638261 516.052174
+L 341.186087 516.052174
+L 341.186087 541.033043
+L 25.638261 541.033043
+z
+" style="fill:#ffffff;stroke:#111111;stroke-linejoin:miter;stroke-width:0.78887;"/>
+   </g>
+   <g id="patch_14">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 118.330435
+L 590.337391 118.330435
+L 590.337391 199.189565
+L 371.426087 199.189565
+z
+" style="fill:#fafafa;stroke:#c0c0c0;stroke-linejoin:miter;stroke-width:0.657391;"/>
+   </g>
+   <g id="patch_15">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 212.337391
+L 590.337391 212.337391
+L 590.337391 293.196522
+L 371.426087 293.196522
+z
+" style="fill:#fafafa;stroke:#c0c0c0;stroke-linejoin:miter;stroke-width:0.657391;"/>
+   </g>
+   <g id="patch_16">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 339.213913
+L 590.337391 339.213913
+L 590.337391 389.833043
+L 371.426087 389.833043
+z
+" style="fill:#fafafa;stroke:#c0c0c0;stroke-linejoin:miter;stroke-width:0.657391;"/>
+   </g>
+   <g id="patch_17">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 400.351304
+L 590.337391 400.351304
+L 590.337391 464.775652
+L 371.426087 464.775652
+z
+" style="fill:#fafafa;stroke:#c0c0c0;stroke-linejoin:miter;stroke-width:0.657391;"/>
+   </g>
+   <g id="patch_18">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 478.58087
+L 590.337391 478.58087
+L 590.337391 541.033043
+L 371.426087 541.033043
+z
+" style="fill:#fafafa;stroke:#c0c0c0;stroke-linejoin:miter;stroke-width:0.657391;"/>
+   </g>
+   <g id="patch_19">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 128.848696
+L 181.203339 123.589565
+L 185.621009 123.589565
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_20">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 186.041739
+L 181.203339 180.782609
+L 185.621009 180.782609
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_21">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 242.577391
+L 181.203339 237.318261
+L 185.621009 237.318261
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_22">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 400.351304
+L 181.203339 395.092174
+L 185.621009 395.092174
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_23">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 460.173913
+L 181.203339 454.914783
+L 185.621009 454.914783
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_24">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 516.052174
+L 181.203339 510.793043
+L 185.621009 510.793043
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_25">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 344.473043
+L 181.203339 339.213913
+L 185.621009 339.213913
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_26">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 147.913043
+L 366.166957 150.121878
+L 366.166957 145.704209
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_27">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 231.401739
+L 366.166957 233.610574
+L 366.166957 229.192904
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_28">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 364.194783
+L 366.166957 366.403617
+L 366.166957 361.985948
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_29">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 422.045217
+L 366.166957 424.254052
+L 366.166957 419.836383
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="patch_30">
+    <path clip-path="url(#p02d9422477)" d="M 371.426087 487.784348
+L 366.166957 489.993183
+L 366.166957 485.575513
+z
+" style="fill:#111111;stroke:#111111;stroke-linejoin:miter;stroke-width:0.2;"/>
+   </g>
+   <g id="line2d_2">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 111.09913
+L 183.412174 123.589565
+" style="fill:none;stroke:#111111;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_3">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 168.949565
+L 183.412174 180.782609
+" style="fill:none;stroke:#111111;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_4">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 225.485217
+L 183.412174 237.318261
+" style="fill:none;stroke:#111111;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_5">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 383.25913
+L 183.412174 395.092174
+" style="fill:none;stroke:#111111;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_6">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 443.081739
+L 183.412174 454.914783
+" style="fill:none;stroke:#111111;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_7">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 498.96
+L 183.412174 510.793043
+" style="fill:none;stroke:#111111;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_8">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 289.252174
+L 183.412174 307.001739
+" style="fill:none;stroke:#111111;stroke-width:0.953217;"/>
+   </g>
+   <g id="line2d_9">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 307.001739
+L 317.52 307.001739
+" style="fill:none;stroke:#111111;stroke-width:0.953217;"/>
+   </g>
+   <g id="line2d_10">
+    <path clip-path="url(#p02d9422477)" d="M 317.52 307.001739
+L 317.52 337.89913
+" style="fill:none;stroke:#111111;stroke-width:0.953217;"/>
+   </g>
+   <g id="line2d_11">
+    <path clip-path="url(#p02d9422477)" d="M 317.52 337.89913
+L 183.412174 337.89913
+" style="fill:none;stroke:#111111;stroke-width:0.953217;"/>
+   </g>
+   <g id="line2d_12">
+    <path clip-path="url(#p02d9422477)" d="M 183.412174 337.89913
+L 183.412174 339.213913
+" style="fill:none;stroke:#111111;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_13">
+    <path clip-path="url(#p02d9422477)" d="M 341.186087 147.913043
+L 366.166957 147.913043
+" style="fill:none;stroke:#111111;stroke-dasharray:3.648522,1.577739;stroke-dashoffset:0;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_14">
+    <path clip-path="url(#p02d9422477)" d="M 341.186087 205.763478
+L 356.306087 205.763478
+" style="fill:none;stroke:#111111;stroke-dasharray:3.526904,1.525148;stroke-dashoffset:0;stroke-width:0.953217;"/>
+   </g>
+   <g id="line2d_15">
+    <path clip-path="url(#p02d9422477)" d="M 356.306087 205.763478
+L 356.306087 231.401739
+" style="fill:none;stroke:#111111;stroke-dasharray:3.526904,1.525148;stroke-dashoffset:0;stroke-width:0.953217;"/>
+   </g>
+   <g id="line2d_16">
+    <path clip-path="url(#p02d9422477)" d="M 356.306087 231.401739
+L 366.166957 231.401739
+" style="fill:none;stroke:#111111;stroke-dasharray:3.648522,1.577739;stroke-dashoffset:0;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_17">
+    <path clip-path="url(#p02d9422477)" d="M 341.186087 364.194783
+L 366.166957 364.194783
+" style="fill:none;stroke:#111111;stroke-dasharray:3.648522,1.577739;stroke-dashoffset:0;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_18">
+    <path clip-path="url(#p02d9422477)" d="M 341.186087 422.045217
+L 366.166957 422.045217
+" style="fill:none;stroke:#111111;stroke-width:0.986087;"/>
+   </g>
+   <g id="line2d_19">
+    <path clip-path="url(#p02d9422477)" d="M 341.186087 487.784348
+L 366.166957 487.784348
+" style="fill:none;stroke:#111111;stroke-dasharray:3.648522,1.577739;stroke-dashoffset:0;stroke-width:0.986087;"/>
+   </g>
+   <g id="text_1">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:17.092174px;font-style:normal;font-weight:bold;text-anchor:middle;" transform="rotate(-0, 302.4, 23.771372)" x="302.4" y="23.771372">图 2  核查与复核流程图</text>
+   </g>
+   <g id="text_2">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.490435px;font-style:normal;font-weight:bold;text-anchor:start;" transform="rotate(-0, 22.351304, 57.345836)" x="22.351304" y="57.345836">P5 威胁场景驱动的本地核查</text>
+   </g>
+   <g id="text_3">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.490435px;font-style:normal;font-weight:bold;text-anchor:start;" transform="rotate(-0, 22.351304, 328.191053)" x="22.351304" y="328.191053">P6 使用已有 P5 归档的离线复核</text>
+   </g>
+   <g id="text_4">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.161739px;font-style:normal;font-weight:bold;text-anchor:middle;" transform="rotate(-0, 183.412174, 88.152707)" x="183.412174" y="88.152707">选择资产入口与威胁场景</text>
+   </g>
+   <g id="text_5">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.37287px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 183.412174, 102.398069)" x="183.412174" y="102.398069">读取模型关联、候选规则和证据要求</text>
+   </g>
+   <g id="text_6">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.161739px;font-style:normal;font-weight:bold;text-anchor:middle;" transform="rotate(-0, 183.412174, 145.017055)" x="183.412174" y="145.017055">筛选候选规则并生成观测计划</text>
+   </g>
+   <g id="text_7">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.37287px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 183.412174, 159.262416)" x="183.412174" y="159.262416">按 STRIDE 与 ATT&amp;CK 约束逐项记录理由</text>
+   </g>
+   <g id="text_8">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.161739px;font-style:normal;font-weight:bold;text-anchor:middle;" transform="rotate(-0, 183.412174, 201.881403)" x="183.412174" y="201.881403">按计划顺序完成固定回环观测</text>
+   </g>
+   <g id="text_9">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.37287px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 183.412174, 216.126764)" x="183.412174" y="216.126764">保存原始观测，归一化证据和来源状态</text>
+   </g>
+   <g id="text_10">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.161739px;font-style:normal;font-weight:bold;text-anchor:middle;" transform="rotate(-0, 183.412174, 254.801403)" x="183.412174" y="254.801403">形成裁决并结束 P5 归档</text>
+   </g>
+   <g id="text_11">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.37287px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 183.412174, 269.046764)" x="183.412174" y="269.046764">SQLite 保存任务、步骤、结论与引用</text>
+   </g>
+   <g id="text_12">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.37287px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 183.412174, 283.509373)" x="183.412174" y="283.509373">独立文件保留原件，生成 P5 任务 ID</text>
+   </g>
+   <g id="text_13">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.161739px;font-style:normal;font-weight:bold;text-anchor:middle;" transform="rotate(-0, 183.412174, 359.984012)" x="183.412174" y="359.984012">按已有 P5 任务 ID 提交复核</text>
+   </g>
+   <g id="text_14">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.37287px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 183.412174, 374.229373)" x="183.412174" y="374.229373">源任务须已结束，HTTP 202 返回新复核 ID</text>
+   </g>
+   <g id="text_15">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.161739px;font-style:normal;font-weight:bold;text-anchor:middle;" transform="rotate(-0, 183.412174, 417.834446)" x="183.412174" y="417.834446">后台 worker 只读校验证据</text>
+   </g>
+   <g id="text_16">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.37287px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 183.412174, 432.079808)" x="183.412174" y="432.079808">复查任务批次、入口、SHA-256 和 JSON Pointer</text>
+   </g>
+   <g id="text_17">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.161739px;font-style:normal;font-weight:bold;text-anchor:middle;" transform="rotate(-0, 183.412174, 475.684881)" x="183.412174" y="475.684881">使用同一裁决逻辑离线重判</text>
+   </g>
+   <g id="text_18">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.37287px;font-style:normal;font-weight:normal;text-anchor:middle;" transform="rotate(-0, 183.412174, 489.930243)" x="183.412174" y="489.930243">将队列终态、裁决和已校验的证据引用落库</text>
+   </g>
+   <g id="text_19">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:12.161739px;font-style:normal;font-weight:bold;text-anchor:middle;" transform="rotate(-0, 183.412174, 531.891838)" x="183.412174" y="531.891838">HTTP 查终态，Web 只读查看详情及证据引用</text>
+   </g>
+   <g id="text_20">
+    <text style="fill:#525252;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.846957px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 197.217391, 302.100194)" x="197.217391" y="302.100194">已有 P5 ID</text>
+   </g>
+   <g id="text_21">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.833043px;font-style:normal;font-weight:bold;text-anchor:start;" transform="rotate(-0, 380.629565, 134.079579)" x="380.629565" y="134.079579">联合筛选 · P7 合成测试</text>
+   </g>
+   <g id="text_22">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.912696px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 150.260906)" x="380.629565" y="150.260906">4 个场景 × 6 条候选＝24 项判定。</text>
+   </g>
+   <g id="text_23">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.912696px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 165.380906)" x="380.629565" y="165.380906">核对类别、共同技术 ID 和跳过分支，</text>
+   </g>
+   <g id="text_24">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.912696px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 180.500906)" x="380.629565" y="180.500906">以及选中、保留、排除理由。</text>
+   </g>
+   <g id="text_25">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.833043px;font-style:normal;font-weight:bold;text-anchor:start;" transform="rotate(-0, 380.629565, 228.323196)" x="380.629565" y="228.323196">两条 unmapped 实际演示</text>
+   </g>
+   <g id="text_26">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.912696px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 244.267863)" x="380.629565" y="244.267863">HTTP 双源读取同一回环入口。</text>
+   </g>
+   <g id="text_27">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.912696px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 259.387863)" x="380.629565" y="259.387863">TCP 验证预留端口关闭基线的偏差。</text>
+   </g>
+   <g id="text_28">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.912696px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 274.507863)" x="380.629565" y="274.507863">跳过 ATT&amp;CK，仍验证计划与归档裁决。</text>
+   </g>
+   <g id="text_29">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.833043px;font-style:normal;font-weight:bold;text-anchor:start;" transform="rotate(-0, 380.629565, 354.963057)" x="380.629565" y="354.963057">提交只校验任务记录</text>
+   </g>
+   <g id="text_30">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.912696px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 371.144385)" x="380.629565" y="371.144385">读取证据原件发生在 worker 领取后。</text>
+   </g>
+   <g id="text_31">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.833043px;font-style:normal;font-weight:bold;text-anchor:start;" transform="rotate(-0, 380.629565, 416.100448)" x="380.629565" y="416.100448">原件缺失或校验失败</text>
+   </g>
+   <g id="text_32">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.912696px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 432.281776)" x="380.629565" y="432.281776">复核任务进入 failed，保存错误。</text>
+   </g>
+   <g id="text_33">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.912696px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 447.401776)" x="380.629565" y="447.401776">从 HTTP 或只读 Web 查询该终态。</text>
+   </g>
+   <g id="text_34">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:11.833043px;font-style:normal;font-weight:bold;text-anchor:start;" transform="rotate(-0, 380.629565, 494.330014)" x="380.629565" y="494.330014">可采纳证据不足</text>
+   </g>
+   <g id="text_35">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.123826px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 510.294094)" x="380.629565" y="510.294094">重判仍可正常完成并保存缺证裁决。</text>
+   </g>
+   <g id="text_36">
+    <text style="fill:#111111;font-family:'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',sans-serif;font-size:10.123826px;font-style:normal;font-weight:normal;text-anchor:start;" transform="rotate(-0, 380.629565, 525.380084)" x="380.629565" y="525.380084">completed / INSUFFICIENT_EVIDENCE</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p02d9422477">
+   <rect height="562.069565" width="604.8" x="0" y="0"/>
+  </clipPath>
+ </defs>
+</svg>
