@@ -5,6 +5,7 @@
 首次运行请看[中文使用手册](docs/VeraxCore使用手册.md)，包含一键验收、双终端演示、退出码解释、报告与数据库查询示例。
 
 毕业设计的任务书对照、环境复验及答辩复跑步骤见[交付核对记录](docs/verification/2026-12-02-delivery-audit.md)。
+第 5 条的并发配置、实测数据和复跑命令见[离线复核多档并发实验](docs/verification/2026-12-02-concurrency-experiment.md)。
 
 ## 环境与构建
 

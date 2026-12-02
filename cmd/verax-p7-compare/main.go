@@ -65,6 +65,11 @@ func run(ctx context.Context, args []string) int {
 	flags := flag.NewFlagSet("verax-p7-compare", flag.ContinueOnError)
 	manifest := flags.String("manifest", "testdata/p7/acceptance.json", "JSON manifest of P5 source databases and task IDs")
 	repeat := flags.Int("repeat", 10, "number of paired repetitions")
+	httpExperiment := flags.Bool("http-experiment", false, "measure loopback HTTP review with multiple client and worker counts")
+	batch := flags.Int("batch", 60, "tasks per HTTP experiment batch (a multiple of the manifest size)")
+	clients := flags.String("clients", "1,2,4", "HTTP experiment client counts with one worker")
+	workers := flags.String("workers", "1,2,4", "HTTP experiment worker counts with the largest client count")
+	trialTimeout := flags.Duration("trial-timeout", 30*time.Second, "HTTP experiment deadline per batch")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -80,14 +85,31 @@ func run(ctx context.Context, args []string) int {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
+	if *httpExperiment {
+		groups, err := experimentGroups(*clients, *workers)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			return 1
+		}
+		if *batch < len(samples) || *batch%len(samples) != 0 || *trialTimeout <= 0 {
+			fmt.Fprintln(os.Stderr, "error: expected a positive -batch divisible by the manifest size and a positive -trial-timeout")
+			return 1
+		}
+		result := runExperiment(ctx, samples, groups, *batch, *repeat, *trialTimeout)
+		return writeReport(result, result.Accepted)
+	}
 	result := compare(ctx, samples, *repeat)
+	return writeReport(result, result.Accepted)
+}
+
+func writeReport(result any, accepted bool) int {
 	encoder := json.NewEncoder(os.Stdout)
 	encoder.SetIndent("", "  ")
 	if err := encoder.Encode(result); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
 	}
-	if !result.Accepted {
+	if !accepted {
 		fmt.Fprintln(os.Stderr, "P7 comparison did not pass; see errors and per-case differences in the JSON report")
 		return 1
 	}

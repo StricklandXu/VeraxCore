@@ -19,6 +19,7 @@ import (
 	"veraxcore/internal/jsoncheck"
 	"veraxcore/internal/reviewdisplay"
 	"veraxcore/internal/threatreview"
+	"veraxcore/internal/threatrun"
 )
 
 const collectionPath = "/api/reviews"
@@ -174,21 +175,30 @@ func writeTask(w http.ResponseWriter, task threatreview.Task, err error) {
 			WorkerPID: task.WorkerPID, Error: reviewdisplay.HideAbsolutePaths(task.Error),
 		}
 		if task.Result != nil {
-			raw, err := json.Marshal(task.Result)
+			result, err := ResultView(task.Result)
 			if err != nil {
 				serverError(w, err)
 				return
 			}
-			decoder := json.NewDecoder(bytes.NewReader(raw))
-			decoder.UseNumber()
-			if err := decoder.Decode(&view.Result); err != nil {
-				serverError(w, err)
-				return
-			}
-			view.Result = redactValue("", view.Result)
+			view.Result = result
 		}
 		writeJSON(w, http.StatusOK, view)
 	}
+}
+
+// ResultView returns the HTTP representation of a replayed result, with local paths redacted.
+func ResultView(result *threatrun.ReplayedRun) (any, error) {
+	raw, err := json.Marshal(result)
+	if err != nil {
+		return nil, err
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var view any
+	if err := decoder.Decode(&view); err != nil {
+		return nil, err
+	}
+	return redactValue("", view), nil
 }
 
 // Decision details contain nested admitted and excluded archive references.

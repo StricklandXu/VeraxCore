@@ -71,7 +71,11 @@ func serve(ctx context.Context, sourceDatabase, reviewDatabase, address string, 
 	workerDone := make(chan struct{})
 	go func() {
 		defer close(workerDone)
-		runWorker(workerCtx, queue.RunNext)
+		threatreviewapi.RunWorkers(workerCtx, 1, queue.RunNextTimed, func(_ *threatreview.Task, _ time.Duration, err error) {
+			if err != nil {
+				log.Printf("P6 review worker: %v", err)
+			}
+		})
 	}()
 
 	serveErr := make(chan error, 1)
@@ -93,23 +97,4 @@ func serve(ctx context.Context, sourceDatabase, reviewDatabase, address string, 
 	}
 	<-workerDone
 	return err
-}
-
-func runWorker(ctx context.Context, runNext func(context.Context) (*threatreview.Task, error)) {
-	// A graceful stop lets the current claim persist its terminal state.
-	finishCtx := context.WithoutCancel(ctx)
-	for ctx.Err() == nil {
-		task, err := runNext(finishCtx)
-		if err != nil {
-			log.Printf("P6 review worker: %v", err)
-		} else if task != nil {
-			continue
-		}
-		timer := time.NewTimer(250 * time.Millisecond)
-		select {
-		case <-ctx.Done():
-		case <-timer.C:
-		}
-		timer.Stop()
-	}
 }

@@ -402,7 +402,10 @@ func startTestWorker(ctx context.Context, runNext func(context.Context) (*threat
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		runWorker(ctx, runNext)
+		threatreviewapi.RunWorkers(ctx, 1, func(finishCtx context.Context) (*threatreview.Task, time.Duration, error) {
+			task, err := runNext(finishCtx)
+			return task, 0, err
+		}, nil)
 	}()
 	return done
 }

@@ -31,6 +31,8 @@
 
 ## 任务书条款对照
 
+在本表记录的基线核对之后，已补测 HTTP 离线复核的多档客户端和 worker 并发。实验方法、结果与后续真值实验范围见[第 5 条并发实验](2026-12-02-concurrency-experiment.md)。
+
 | 任务书条款 | 实现位置 | 验收证据 | 当前状态 | 剩余动作 |
 | --- | --- | --- | --- | --- |
 | 第 1、3 条。Go、Nmap、Nuclei、SQLite，资产输入、事实采集、脆弱性验证、归一化、判定及归档 | [CLI](../../cmd/veraxcore/main.go)、[应用编排](../../internal/app/run.go)、[工具适配](../../internal/scanner/)、[执行器抽象](../../internal/executor/executor.go)、[Repository](../../internal/repository/)、[规则](../../configs/rules.json) | [工具验收](2026-11-20.md)、[P4 证据报告](p4/README.md)、CLI/适配器/归档回归 | 基础核查闭环有实跑。资产由 CLI 和配置输入，已有资产、入口、场景的结构化关联。资产登记后的独立存储和查询尚无专项验收。 | 按第 5 条明确资产登记用例及验收凭证，核对资产管理覆盖。 |
