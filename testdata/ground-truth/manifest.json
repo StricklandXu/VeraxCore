@@ -1,0 +1,222 @@
+{
+  "reference_commit": "9f98cf3523f395570fb747374c782f922a82b8a9",
+  "rule_id": "web-debug-not-exposed",
+  "single_source": "http",
+  "samples": [
+    {
+      "id": "p1-positive",
+      "kind": "DEMO",
+      "truth": "POSITIVE",
+      "original_batch": "p1-20261123T143358787+0800-584b8ea5",
+      "archive_sha256": "67d236bc2ffaf153a16a18f50bc63192c02a7cdeba12792e188c72fb060178fe",
+      "archive_path": ".runtime/acceptance/p1-20261123T143358787+0800-584b8ea5/replay.input.json",
+      "truth_basis": "同批实例配置 debug=true，启动参数包含 -debug；启动日志记录 debug=true，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p1-20261123T143358787+0800-584b8ea5/instance.json",
+        "sha256": "c175d35ba160334f007dd93ab70586729f1e4ca18679b9feb906ea03abfc2111"
+      }
+    },
+    {
+      "id": "p2-negative",
+      "kind": "DEMO",
+      "truth": "NEGATIVE",
+      "original_batch": "p2-20261123T145244368+0800-d531dc89",
+      "archive_sha256": "3a9a8844b8bbbaeb9b76155bb13429ba666ab3e2bd7057c47f008ee4a2515234",
+      "archive_path": ".runtime/acceptance/p2-20261123T145244368+0800-d531dc89/replay.input.json",
+      "truth_basis": "同批实例配置 expected_debug_enabled=false，启动参数使用 -debug 默认值；启动日志记录 debug=false，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p2-20261123T145244368+0800-d531dc89/instance.json",
+        "sha256": "e0c98984dfca23e7c7f72bea96c39b70ea5d12093daf38af8a71f4f60034a4c9"
+      }
+    },
+    {
+      "id": "p3-0r2vtgdr-negative",
+      "kind": "DEMO",
+      "truth": "NEGATIVE",
+      "original_batch": "debug-off-ttw3dow9",
+      "archive_sha256": "74cf0e87a5261c16a2ec104d008dd4465eab8a15603964e92cb94a9105270c5d",
+      "archive_path": ".runtime/acceptance/p3/run-0r2vtgdr/debug-off-ttw3dow9/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=false，启动参数使用 -debug 默认值；启动日志记录 debug=false，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-0r2vtgdr/debug-off-ttw3dow9/instance.json",
+        "sha256": "a5558ae81901c8dfb7d0c478d18e6e7b6d4c87e9a7088c161ef9db9262009ac3"
+      }
+    },
+    {
+      "id": "p3-0r2vtgdr-positive",
+      "kind": "DEMO",
+      "truth": "POSITIVE",
+      "original_batch": "debug-on-hsubhr75",
+      "archive_sha256": "23ac265635a36af27fe4e51e836f2a7981612d1efeb6c7cceadb9b81f9abac19",
+      "archive_path": ".runtime/acceptance/p3/run-0r2vtgdr/debug-on-hsubhr75/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=true，启动参数包含 -debug；启动日志记录 debug=true，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-0r2vtgdr/debug-on-hsubhr75/instance.json",
+        "sha256": "23828e2cf623a4834422b34a4ad973f5d8ddee8111470a058211aa3f91c7ad27"
+      }
+    },
+    {
+      "id": "p3-he0vue54-negative",
+      "kind": "DEMO",
+      "truth": "NEGATIVE",
+      "original_batch": "debug-off-5_v9rb6h",
+      "archive_sha256": "b069b27427a0f175217c07de6bc8415d19c2b020896f1c82de8363684284437d",
+      "archive_path": ".runtime/acceptance/p3/run-he0vue54/debug-off-5_v9rb6h/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=false，启动参数使用 -debug 默认值；启动日志记录 debug=false，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-he0vue54/debug-off-5_v9rb6h/instance.json",
+        "sha256": "219061b22e6bc92f046733e8e36152e6f3cdd2845d7b55d76ad8cbfb53dffb1b"
+      }
+    },
+    {
+      "id": "p3-he0vue54-positive",
+      "kind": "DEMO",
+      "truth": "POSITIVE",
+      "original_batch": "debug-on-amze6u_j",
+      "archive_sha256": "8f7a52cf5d9977b2db1b55c1ffd2bf989be99f03d23303c7685021d1af318935",
+      "archive_path": ".runtime/acceptance/p3/run-he0vue54/debug-on-amze6u_j/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=true，启动参数包含 -debug；启动日志记录 debug=true，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-he0vue54/debug-on-amze6u_j/instance.json",
+        "sha256": "24d43e82e4dfb7d6744ecfd1291442923920429b94d46f719f71c3abf78609ce"
+      }
+    },
+    {
+      "id": "p3-ir07xlro-negative",
+      "kind": "DEMO",
+      "truth": "NEGATIVE",
+      "original_batch": "debug-off-y2ah7xcv",
+      "archive_sha256": "848c452168002bae740ad0707145e6a6067de7b293f042869d13b4bec59af55e",
+      "archive_path": ".runtime/acceptance/p3/run-ir07xlro/debug-off-y2ah7xcv/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=false，启动参数使用 -debug 默认值；启动日志记录 debug=false，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-ir07xlro/debug-off-y2ah7xcv/instance.json",
+        "sha256": "9d4fd6bc2a6c1334eb3fcf327543f8b0d8fb3710376772cc908b2b437aea771b"
+      }
+    },
+    {
+      "id": "p3-ir07xlro-positive",
+      "kind": "DEMO",
+      "truth": "POSITIVE",
+      "original_batch": "debug-on-rg_pcjas",
+      "archive_sha256": "518547b39a8a8a2d3177cdc374b61beef46e70debab772e6dd10a0303a4f039c",
+      "archive_path": ".runtime/acceptance/p3/run-ir07xlro/debug-on-rg_pcjas/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=true，启动参数包含 -debug；启动日志记录 debug=true，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-ir07xlro/debug-on-rg_pcjas/instance.json",
+        "sha256": "6d9c34c49a5932671fd46052b8ddcd157e9949e8274ed408e0f4bcb857525d6e"
+      }
+    },
+    {
+      "id": "p3-jdz_or5w-negative",
+      "kind": "DEMO",
+      "truth": "NEGATIVE",
+      "original_batch": "debug-off-wpviyeum",
+      "archive_sha256": "d94e0b8a07881311b6c8a7303456306780f5abc20f380f92350e82eb8278e1ef",
+      "archive_path": ".runtime/acceptance/p3/run-jdz_or5w/debug-off-wpviyeum/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=false，启动参数使用 -debug 默认值；启动日志记录 debug=false，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-jdz_or5w/debug-off-wpviyeum/instance.json",
+        "sha256": "802afcd6dda7472cd85959d692187880b28224c9798e6c47ff61bd1f36d470eb"
+      }
+    },
+    {
+      "id": "p3-jdz_or5w-positive",
+      "kind": "DEMO",
+      "truth": "POSITIVE",
+      "original_batch": "debug-on-271bla4_",
+      "archive_sha256": "9540ec0729389e8f3d95b0c7933a11315c16b00991369cc97082b208b14bc77e",
+      "archive_path": ".runtime/acceptance/p3/run-jdz_or5w/debug-on-271bla4_/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=true，启动参数包含 -debug；启动日志记录 debug=true，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-jdz_or5w/debug-on-271bla4_/instance.json",
+        "sha256": "c47cfc1431faffd682e97befb05ea62b31e2747a03fed35a7515bd667cb767f3"
+      }
+    },
+    {
+      "id": "p3-rrnt9vkz-negative",
+      "kind": "DEMO",
+      "truth": "NEGATIVE",
+      "original_batch": "debug-off-7d44pm_o",
+      "archive_sha256": "59c0534dc252324c6cbfd8673dec6e181b48f214b5dc5a1b2660e10a22c5da31",
+      "archive_path": ".runtime/acceptance/p3/run-rrnt9vkz/debug-off-7d44pm_o/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=false，启动参数使用 -debug 默认值；启动日志记录 debug=false，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-rrnt9vkz/debug-off-7d44pm_o/instance.json",
+        "sha256": "7903c9f58e5f334699572d1178452a5b658c97da46f7434384db0b91a885eb62"
+      }
+    },
+    {
+      "id": "p3-rrnt9vkz-positive",
+      "kind": "DEMO",
+      "truth": "POSITIVE",
+      "original_batch": "debug-on-jvqxxrvp",
+      "archive_sha256": "29dd9cb61355d8a331d430302a24ec8201df7cb1aac48c9d497bb52d0d858f1f",
+      "archive_path": ".runtime/acceptance/p3/run-rrnt9vkz/debug-on-jvqxxrvp/replay.input.json",
+      "truth_basis": "同批实例配置 debug_enabled=true，启动参数包含 -debug；启动日志记录 debug=true，采集前后监听端口归属同一进程。",
+      "truth_witness": {
+        "path": ".runtime/acceptance/p3/run-rrnt9vkz/debug-on-jvqxxrvp/instance.json",
+        "sha256": "c4df9b7aca35ddac1a4851ef6aab47a2c1263de9b1973ccef4105700fa8b744e"
+      }
+    },
+    {
+      "id": "p2-incomplete-nuclei",
+      "kind": "SYNTHETIC",
+      "truth": "NEGATIVE",
+      "original_batch": "p2-20261123T145244368+0800-d531dc89",
+      "archive_sha256": "750229d4dc13725327d9bc776109c9e9998950dd21ca7563f9a0bd49a10d2d12",
+      "archive_path": ".runtime/acceptance/p2-20261123T145244368+0800-d531dc89/control-incomplete-nuclei/replay.input.json",
+      "derived_from": "p2-negative",
+      "truth_basis": "继承 P2 夹具关闭标记的真值；既有对照删去 Nuclei 完成统计，夹具配置保持原值。"
+    },
+    {
+      "id": "p1-missing-http",
+      "kind": "SYNTHETIC",
+      "truth": "POSITIVE",
+      "original_batch": "p1-20261123T143358787+0800-584b8ea5",
+      "archive_sha256": "103ffd957d8bed2b78d861f38c5a8a5ce7e36eaabffa44d3372d31696dcb3e0f",
+      "derived_from": "p1-positive",
+      "mutation": "drop_http",
+      "truth_basis": "继承 P1 夹具开启标记的真值；归档去除 HTTP 记录，夹具配置保持原值。"
+    },
+    {
+      "id": "p2-missing-nuclei",
+      "kind": "SYNTHETIC",
+      "truth": "NEGATIVE",
+      "original_batch": "p2-20261123T145244368+0800-d531dc89",
+      "archive_sha256": "673c92a5e1686f366490bad3fd1e60b5f59defe16a0bcaf8edae637ba18cb62e",
+      "derived_from": "p2-negative",
+      "mutation": "drop_nuclei",
+      "truth_basis": "继承 P2 夹具关闭标记的真值；归档去除 Nuclei 记录，夹具配置保持原值。"
+    },
+    {
+      "id": "p1-conflict-http-negative",
+      "kind": "SYNTHETIC",
+      "truth": "POSITIVE",
+      "original_batch": "p1-20261123T143358787+0800-584b8ea5",
+      "archive_sha256": "3383883bc8d53c2d28dedbc9d331a8b032859ad895acd87e5ab07d8372e1c362",
+      "derived_from": "p1-positive",
+      "mutation": "http_negative",
+      "truth_basis": "继承 P1 夹具开启标记的真值；HTTP 归档替换为完整的反证响应，夹具配置保持原值。"
+    },
+    {
+      "id": "p2-conflict-http-positive",
+      "kind": "SYNTHETIC",
+      "truth": "NEGATIVE",
+      "original_batch": "p2-20261123T145244368+0800-d531dc89",
+      "archive_sha256": "07085aa011f614cf9ce391d6354b8e9c12e40f22c21a4fea953174e678243be3",
+      "derived_from": "p2-negative",
+      "mutation": "http_positive",
+      "truth_basis": "继承 P2 夹具关闭标记的真值；HTTP 归档替换为完整的正证响应，夹具配置保持原值。"
+    },
+    {
+      "id": "synthetic-conflict-unknown",
+      "kind": "SYNTHETIC",
+      "truth": "UNKNOWN",
+      "original_batch": "synthetic-conflict",
+      "archive_sha256": "7a6c63d507dbb60a66dbb2ddd370812acd430dc40777d4c2b2de0accaf1980f5",
+      "archive_path": "testdata/replay/conflict.json",
+      "truth_basis": "既有合成冲突样本仅定义了两路观察，缺少可独立确认演示标记状态的夹具预设或留存记录。"
+    }
+  ]
+}
